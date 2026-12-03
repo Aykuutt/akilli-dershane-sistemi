@@ -1,4 +1,4 @@
-import { App } from './App.js';
+import { App } from './app.js';
 
 function migrateStorage() {
     const DB_KEY = 'appointments_db';
@@ -27,6 +27,18 @@ function migrateStorage() {
             }
         } catch { /* ignore */ }
     });
+
+    // Migration: appointments_db -> Dershane_Master_Data
+    const oldApptKey = 'appointments_db';
+    const newApptKey = 'Dershane_Master_Data';
+    try {
+        const oldData = localStorage.getItem(oldApptKey);
+        if (oldData && !localStorage.getItem(newApptKey)) {
+            localStorage.setItem(newApptKey, oldData);
+            localStorage.removeItem(oldApptKey);
+            console.log(`[Migration] appointments_db -> ${newApptKey} başarıyla taşındı.`);
+        }
+    } catch (e) { console.warn('Appt Migration Hatası:', e); }
 
     LEGACY_KEYS.forEach(key => localStorage.removeItem(key));
     localStorage.setItem(DB_KEY, JSON.stringify(current));

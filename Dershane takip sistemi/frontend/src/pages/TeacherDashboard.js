@@ -4,62 +4,47 @@ import { AuthService } from '../services/AuthService.js';
 export const TeacherDashboard = {
     render: () => `
         <div class="dashboard-container">
-            <h1 style="color:var(--secondary);text-align:center;margin-bottom:1rem;">Öğretmen Paneli</h1>
+            <header class="admin-header">
+                <h1>Öğretmen Çalışma Paneli</h1>
+                <p style="color: #94a3b8;">Yönetici tarafından adınıza tanımlanan haftalık randevu trafiği</p>
+            </header>
 
             <!-- Özet Kartları -->
-            <div id="teacher-summary" class="stats-grid"></div>
+            <div id="teacher-summary" class="stats-grid" style="display:grid; grid-template-columns:repeat(3,1fr); gap:1.5rem; margin-bottom:2rem;"></div>
 
-            <!-- Saat Ekleme -->
-            <div class="panel-card" style="margin-bottom:1.5rem;">
-                <h2 style="font-size:1.1rem;margin-bottom:1rem;color:#333;">Takvime Yeni Saat Ekle</h2>
-                <form id="add-schedule-form" style="display:flex;gap:10px;flex-wrap:wrap;">
-                    <input type="date" id="schedule-date" required class="input-field">
-                    <input type="time" id="schedule-time" required class="input-field">
-                    <button type="submit" class="btn-add">+ Ekle</button>
-                </form>
-                <div id="schedule-message" style="margin-top:0.75rem;font-weight:bold;min-height:1.2rem;"></div>
-            </div>
-
-            <!-- Boş Saatlerim -->
-            <div class="panel-card" style="margin-bottom:1.5rem;">
-                <h3 style="color:#555;margin-bottom:1rem;font-size:1rem;">📅 Boş Saatlerim</h3>
-                <ul id="teacher-free-list" style="list-style:none;padding:0;"></ul>
-            </div>
-
-            <!-- Alınan Randevular -->
-            <div class="panel-card">
-                <h3 style="color:#555;margin-bottom:1rem;font-size:1rem;">🎉 Alınan Randevular</h3>
-                <ul id="teacher-booked-list" style="list-style:none;padding:0;"></ul>
+            <div class="panel-card page-fade-in" style="background: #1e293b; padding: 1.5rem; border-radius: 12px; border: 1px solid #334155;">
+                <h3 style="color:#38bdf8; margin-bottom:1.5rem; font-size:1.1rem; display:flex; align-items:center; gap:8px;">
+                    🗓️ Randevularım ve Slotlar
+                </h3>
+                
+                <div id="teacher-schedule-list" style="display: flex; flex-direction: column; gap: 12px;">
+                    <!-- Slotlar dinamik olarak buraya gelecek -->
+                </div>
             </div>
         </div>
+        <style>
+            .status-tag { padding: 4px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; }
+            .tag-available { background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); }
+            .tag-pending { background: rgba(251, 191, 36, 0.15); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.3); }
+            .tag-approved { background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3); }
+            
+            .teacher-slot-item { 
+                background: #111827; border: 1px solid #334155; border-radius: 12px; 
+                padding: 1rem 1.25rem; display: flex; align-items: center; justify-content: space-between;
+                transition: transform 0.2s;
+            }
+            .teacher-slot-item:hover { transform: translateX(5px); border-color: #475569; }
+
+            .stat-item { 
+                background: #111827; border: 1px solid #334155; border-left: 5px solid #6366f1;
+                padding: 1.5rem; border-radius: 12px; text-align: center;
+            }
+            .stat-val { font-size: 2rem; font-weight: 800; color: #f8fafc; }
+            .stat-lab { color: #94a3b8; font-size: 0.85rem; margin-top: 5px; font-weight: 600; text-transform: uppercase; }
+        </style>
     `,
 
     attachEvents: () => {
-        const form = document.getElementById('add-schedule-form');
-        const msgDiv = document.getElementById('schedule-message');
-        const user = AuthService.getCurrentUser();
-
-        if (!user) {
-            console.error('[TeacherDashboard] currentUser bulunamadı!');
-            return;
-        }
-
-        // Öğretmen ID'si = email (sabit, değişmez)
-        const teacherEmail = user.email;
-        console.log('[TeacherDashboard] Giriş yapan öğretmen email:', teacherEmail);
-
-        form?.addEventListener('submit', e => {
-            e.preventDefault();
-            const date = document.getElementById('schedule-date').value;
-            const time = document.getElementById('schedule-time').value;
-
-            const res = AppointmentService.addAvailability(teacherEmail, user.name || 'Öğretmen', date, time);
-            msgDiv.style.color = res.success ? 'green' : 'red';
-            msgDiv.innerText = res.message;
-            if (res.success) { form.reset(); TeacherDashboard.loadSchedules(); }
-            setTimeout(() => msgDiv.innerText = '', 3000);
-        });
-
         TeacherDashboard.loadSchedules();
     },
 
@@ -68,80 +53,69 @@ export const TeacherDashboard = {
         if (!user) return;
 
         const teacherEmail = user.email;
-        const allSchedules = AppointmentService.getTeacherAppointments(teacherEmail);
+        const allAppointments = AppointmentService.getAll().filter(s => s.teacherId === teacherEmail);
 
-        const freeList = document.getElementById('teacher-free-list');
-        const bookedList = document.getElementById('teacher-booked-list');
         const summary = document.getElementById('teacher-summary');
+        const scheduleList = document.getElementById('teacher-schedule-list');
 
-        const bookedSlots = allSchedules.filter(s => s.status === 'booked');
-        const freeSlots = allSchedules.filter(s => s.status === 'available');
+        const pending = allAppointments.filter(s => s.status === 'pending');
+        const approved = allAppointments.filter(s => s.status === 'approved');
+        const available = allAppointments.filter(s => s.status === 'available');
 
         // --- Özet Kartları ---
         if (summary) {
             summary.innerHTML = [
-                ['Toplam Saat', allSchedules.length, '#6366F1'],
-                ['Gelen Randevu', bookedSlots.length, '#10B981'],
-                ['Boş Saat', freeSlots.length, '#F59E0B']
+                ['Açık Slotlar', available.length, '#38bdf8'],
+                ['Onay Bekleyen', pending.length, '#fbbf24'],
+                ['Kesinleşenler', approved.length, '#10b981']
             ].map(([label, count, color]) =>
-                `<div class="stat-card" style="background:${color};">
-                    <div class="stat-number">${count}</div>
-                    <div class="stat-label">${label}</div>
+                `<div class="stat-item" style="border-left-color: ${color};">
+                    <div class="stat-val">${count}</div>
+                    <div class="stat-lab">${label}</div>
                 </div>`
             ).join('');
         }
 
-        // --- Boş Saatler ---
-        if (freeList) {
-            if (freeSlots.length === 0) {
-                freeList.innerHTML = `<li class="empty-state">Boş saatiniz yok.</li>`;
+        // --- Program Listesi ---
+        if (scheduleList) {
+            if (allAppointments.length === 0) {
+                scheduleList.innerHTML = `
+                    <div style="text-align:center; padding:3rem; color:#64748b; background:rgba(255,255,255,0.02); border-radius:12px; border:2px dashed #334155;">
+                        📭 Henüz yöneticiniz tarafından sizin adınıza bir slot tanımlanmamış.
+                    </div>`;
             } else {
-                freeSlots
+                scheduleList.innerHTML = allAppointments
                     .sort((a, b) => new Date(`${a.date}T${a.time}`) - new Date(`${b.date}T${b.time}`))
-                    .forEach(s => {
-                        const li = document.createElement('li');
-                        li.className = 'slot-row slot-available';
-                        li.innerHTML = `
-                        <div>
-                            <strong>${s.date}</strong> · <strong>${s.time}</strong>
-                        </div>
-                        <span class="status-pill pill-free">Boş</span>`;
-                        freeList.appendChild(li);
-                    });
-            }
-        }
+                    .map(s => {
+                        let statusTag = '';
+                        let borderStyle = '';
 
-        // --- Alınan Randevular ---
-        if (bookedList) {
-            if (bookedSlots.length === 0) {
-                bookedList.innerHTML = `<li class="empty-state">Henüz randevu alınmadı.</li>`;
-            } else {
-                bookedSlots
-                    .sort((a, b) => new Date(`${a.date}T${a.time}`) - new Date(`${b.date}T${b.time}`))
-                    .forEach(s => {
-                        const li = document.createElement('li');
-                        li.className = 'slot-row slot-booked';
-                        li.innerHTML = `
-                        <div>
-                            <strong>${s.date}</strong> · <strong>${s.time}</strong>
-                            <div style="margin-top:4px;font-size:0.9rem;">👤 ${s.studentName} (${s.studentId})</div>
-                        </div>
-                        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
-                            <span class="status-pill pill-booked">Dolu</span>
-                            <button class="btn-cancel" data-appt-id="${s.id}">İptal Et</button>
-                        </div>`;
-                        bookedList.appendChild(li);
-                    });
+                        if (s.status === 'available') {
+                            statusTag = '<span class="status-tag tag-available">BOŞ / AÇIK</span>';
+                            borderStyle = 'border-left: 5px solid #38bdf8';
+                        } else if (s.status === 'pending') {
+                            statusTag = '<span class="status-tag tag-pending">ONAY BEKLİYOR</span>';
+                            borderStyle = 'border-left: 5px solid #fbbf24';
+                        } else if (s.status === 'approved') {
+                            statusTag = '<span class="status-tag tag-approved">DOLU / ONAYLI</span>';
+                            borderStyle = 'border-left: 5px solid #10b981';
+                        } else {
+                            statusTag = `<span class="status-tag" style="color:#ef4444">${s.status}</span>`;
+                            borderStyle = 'border-left: 5px solid #ef4444';
+                        }
 
-                // İptal butonlarını bağla
-                bookedList.querySelectorAll('.btn-cancel').forEach(btn => {
-                    btn.addEventListener('click', () => {
-                        if (!confirm('Bu randevuyu iptal etmek istiyor musunuz? Saat tekrar boşa düşecek.')) return;
-                        const res = AppointmentService.cancelAppointment(btn.getAttribute('data-appt-id'));
-                        alert(res.message);
-                        if (res.success) TeacherDashboard.loadSchedules(); // Anlık yenile
-                    });
-                });
+                        return `
+                            <div class="teacher-slot-item" style="${borderStyle}">
+                                <div>
+                                    <div style="font-weight:700; font-size:1rem; color:#f8fafc;">${s.dayName || ''} · ${s.date}</div>
+                                    <div style="color:#94a3b8; font-size:0.9rem; margin-top:2px;">⏰ ${s.time} seansı</div>
+                                    ${s.studentName ? `<div style="margin-top:8px; font-size:0.85rem; color:#38bdf8;">👤 Öğrenci: ${s.studentName}</div>` : ''}
+                                </div>
+                                <div>
+                                    ${statusTag}
+                                </div>
+                            </div>`;
+                    }).join('');
             }
         }
     }

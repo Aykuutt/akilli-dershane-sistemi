@@ -23,14 +23,28 @@
 }
 
 body {
-  background-color: #f0f4f8;
-  /* Temel bir arka plan rengi */
-  font-family: Arial, sans-serif;
-  /* Basit bir sistem yazı tipi */
+  background-color: #0f172a;
   color: var(--text-dark);
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+  overflow-x: hidden;
+}
+
+.page-fade-in {
+  animation: pageFadeIn 0.3s ease-out forwards;
+}
+
+@keyframes pageFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 #app-container {
@@ -703,9 +717,10 @@ h2.title {
 }
 
 .nav-active {
-  background: rgba(79, 70, 229, 0.25) !important;
-  color: #A5B4FC !important;
+  background: var(--primary) !important;
+  color: white !important;
   font-weight: 700;
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
 }
 
 .nav-icon {
@@ -1567,4 +1582,255 @@ h2.title {
   color: #64748B;
   font-size: 0.9rem;
   font-weight: 500;
+}
+
+/* ======================================================
+   PERFORMANSİM — Deneme Analiz Sayfası
+   ====================================================== */
+.perf-section {
+  margin-bottom: 1.75rem;
+  background: white;
+  border-radius: 12px;
+  padding: 1.5rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.perf-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #1E293B;
+  margin-bottom: 1.25rem;
+}
+
+/* ── Deneme Formu ── */
+.exam-form {
+  width: 100%;
+}
+
+.exam-fields {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.exam-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  min-width: 110px;
+}
+
+.exam-field label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #64748B;
+}
+
+/* ── Bar Grafik ── */
+.perf-chart {
+  display: flex;
+  gap: 16px;
+  align-items: flex-end;
+  height: 160px;
+  padding: 0 0 0.5rem;
+  border-bottom: 2px solid #E2E8F0;
+  overflow-x: auto;
+}
+
+.bar-group {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.bar-label {
+  font-size: 0.72rem;
+  color: #64748B;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 100px;
+}
+
+.bar-wrap {
+  width: 16px;
+  height: 100px;
+  display: flex;
+  align-items: flex-end;
+  border-radius: 3px;
+  overflow: hidden;
+  background: #F1F5F9;
+}
+
+.bar {
+  width: 100%;
+  border-radius: 3px 3px 0 0;
+  transition: height 0.5s ease;
+}
+
+.bar-total {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #1E293B;
+}
+
+/* Lejant */
+.chart-legend {
+  display: flex;
+  gap: 16px;
+  margin-top: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.legend-item {
+  font-size: 0.8rem;
+  color: #64748B;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+/* ── Insight Kartları ── */
+.insights-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+}
+
+.insight-card {
+  border-radius: 12px;
+  padding: 1.15rem 1.25rem;
+  border-left: 5px solid;
+}
+
+.insight-critical {
+  background: #FFF1F2;
+  border-color: #DC2626;
+}
+
+.insight-warning {
+  background: #FFFBEB;
+  border-color: #F59E0B;
+}
+
+.insight-good {
+  background: #ECFDF5;
+  border-color: #10B981;
+}
+
+.insight-info {
+  background: #EFF6FF;
+  border-color: #3B82F6;
+}
+
+.insight-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 0.95rem;
+}
+
+.insight-icon {
+  font-size: 1.1rem;
+}
+
+.insight-msg {
+  font-size: 0.875rem;
+  line-height: 1.55;
+  color: #374151;
+  margin: 0 0 0.75rem;
+}
+
+/* Etüt Planla butonu */
+.btn-plan-etut {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 14px;
+  background: #4F46E5;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  box-shadow: 0 2px 8px rgba(79, 70, 229, 0.3);
+}
+
+.btn-plan-etut:hover {
+  background: #4338CA;
+  transform: translateY(-1px);
+}
+
+/* ── Alan Seçici (Sayısal / EA) ── */
+.alan-selector {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.alan-label {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #64748B;
+}
+
+.alan-btn {
+  padding: 0.5rem 1.1rem;
+  border: 2px solid #E2E8F0;
+  border-radius: 8px;
+  background: white;
+  color: #64748B;
+  font-weight: 600;
+  font-size: 0.875rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.alan-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.alan-btn.alan-active {
+  border-color: var(--primary);
+  background: #EEF2FF;
+  color: var(--primary);
+}
+
+/* ── Deneme Formu Grupları ── */
+.exam-group {
+  margin-bottom: 1rem;
+  border: 1px solid #E2E8F0;
+  border-radius: 10px;
+  padding: 1rem;
+  background: #F8FAFC;
+}
+
+.exam-group-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #475569;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  margin-bottom: 0.75rem;
 }

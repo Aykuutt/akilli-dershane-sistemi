@@ -1,4 +1,4 @@
-import { navigateTo } from '../app.js';
+import { navigate } from '../app.js';
 import { AuthService } from '../services/AuthService.js';
 
 export const Register = {
@@ -84,7 +84,7 @@ export const Register = {
         const loginLink = document.getElementById('go-to-login');
         loginLink.addEventListener('click', (e) => {
             e.preventDefault();
-            navigateTo('/login');
+            navigate('/login');
         });
 
         // Registration setup
@@ -108,7 +108,7 @@ export const Register = {
                 alertBox.innerHTML = response.message;
 
                 setTimeout(() => {
-                    navigateTo('/login');
+                    navigate('/login');
                 }, 1500);
             } else {
                 alertBox.className = 'alert alert-error';

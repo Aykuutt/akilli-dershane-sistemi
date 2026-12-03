@@ -1,5 +1,4 @@
-import { navigate } from '../App.js';
-import { AuthService } from '../services/AuthService.js';
+import { navigate } from '../app.js';
 
 export const Signup = {
     render: () => `
@@ -16,33 +15,84 @@ export const Signup = {
             </div>
             <div class="auth-overlay"></div>
 
-            <div class="auth-card">
+            <div class="auth-card" style="max-width:520px;">
                 <div class="auth-logo"><span class="auth-logo-icon">🎓</span></div>
-                <h1 class="auth-title">Akıllı Dershane Sistemi</h1>
-                <p class="auth-subtitle">Rolünü seç ve sisteme katıl</p>
+                <h1 class="auth-title">Hesap Oluştur</h1>
+                <p class="auth-subtitle">Bilgilerini doldur, kayıt ol</p>
 
                 <form id="signup-form" class="auth-form">
+                    <!-- ROL SEÇİMİ -->
                     <div class="auth-field">
-                        <label class="auth-label">Rol Seçimi</label>
+                        <label class="auth-label">Ben bir...</label>
                         <select id="signup-role" class="auth-input">
-                            <option value="student">👨‍🎓 Öğrenci</option>
-                            <option value="teacher">👨‍🏫 Öğretmen</option>
-                            <option value="admin">🛡️ Yönetici</option>
+                            <option value="ogrenci">👨‍🎓 Öğrenciyim</option>
+                            <option value="ogretmen">👨‍🏫 Öğretmenim</option>
                         </select>
                     </div>
-                    <div class="auth-field">
-                        <label class="auth-label" for="signup-code">Güvenlik Kodu / Öğrenci No</label>
-                        <input type="text" id="signup-code" class="auth-input"
-                               placeholder="Örn: 1001 | DERSHANE2026" required autocomplete="off">
+
+                    <!-- AD SOYAD -->
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                        <div class="auth-field">
+                            <label class="auth-label" for="signup-ad">Ad</label>
+                            <input type="text" id="signup-ad" class="auth-input" placeholder="Adınız" required>
+                        </div>
+                        <div class="auth-field">
+                            <label class="auth-label" for="signup-soyad">Soyad</label>
+                            <input type="text" id="signup-soyad" class="auth-input" placeholder="Soyadınız" required>
+                        </div>
                     </div>
+
+                    <!-- ÖĞRENCİYE ÖZEL ALANLAR -->
+                    <div id="ogrenci-fields">
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                            <div class="auth-field">
+                                <label class="auth-label">Sınıf</label>
+                                <select id="signup-sinif" class="auth-input">
+                                    <option value="9">9. Sınıf</option>
+                                    <option value="10">10. Sınıf</option>
+                                    <option value="11">11. Sınıf</option>
+                                    <option value="12">12. Sınıf</option>
+                                </select>
+                            </div>
+                            <div class="auth-field">
+                                <label class="auth-label">Bölüm</label>
+                                <select id="signup-bolum" class="auth-input">
+                                    <option value="Sayısal">📐 Sayısal</option>
+                                    <option value="Sözel">📖 Sözel</option>
+                                    <option value="Eşit Ağırlık">⚖️ Eşit Ağırlık</option>
+                                    <option value="Dil">🌍 Dil</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ÖĞRETMENE ÖZEL ALANLAR -->
+                    <div id="ogretmen-fields" style="display:none;">
+                        <div class="auth-field">
+                            <label class="auth-label">Branş</label>
+                            <input type="text" id="signup-brans" class="auth-input" placeholder="Örn: Matematik, Fizik...">
+                        </div>
+                    </div>
+
+                    <!-- EMAİL -->
+                    <div class="auth-field">
+                        <label class="auth-label" for="signup-email">E-posta Adresi</label>
+                        <input type="email" id="signup-email" class="auth-input" placeholder="ornek@mail.com" required>
+                    </div>
+
+                    <!-- ŞİFRE -->
+                    <div class="auth-field">
+                        <label class="auth-label" for="signup-sifre">Şifre</label>
+                        <input type="password" id="signup-sifre" class="auth-input" placeholder="En az 6 karakter" required>
+                    </div>
+
                     <div id="signup-message" class="auth-message"></div>
-                    <button type="submit" class="auth-btn" id="auth-submit-btn">Sisteme Gir</button>
+                    <button type="submit" class="auth-btn" id="auth-submit-btn">Kayıt Ol</button>
                 </form>
 
-                <p class="auth-hint">
-                    Öğrenci: <code>1001–1005</code> &nbsp;|&nbsp;
-                    Öğretmen: <code>DERSHANE2026</code> &nbsp;|&nbsp;
-                    Yönetici: <code>ADMIN2026</code>
+                <p style="text-align:center;margin-top:16px;color:#888;font-size:14px;">
+                    Zaten hesabın var mı?
+                    <a href="#" id="go-login-link" style="color:#4f46e5;font-weight:600;text-decoration:none;">Giriş Yap</a>
                 </p>
             </div>
         </div>
@@ -51,40 +101,63 @@ export const Signup = {
     attachEvents: () => {
         const form = document.getElementById('signup-form');
         const msgDiv = document.getElementById('signup-message');
+        const roleSelect = document.getElementById('signup-role');
 
         if (!form) return;
 
-        form.addEventListener('submit', (e) => {
+        // Rol değişince ilgili alanları göster/gizle
+        roleSelect.addEventListener('change', () => {
+            const isOgrenci = roleSelect.value === 'ogrenci';
+            document.getElementById('ogrenci-fields').style.display = isOgrenci ? 'block' : 'none';
+            document.getElementById('ogretmen-fields').style.display = isOgrenci ? 'none' : 'block';
+        });
+
+        // Giriş yap linki
+        const goLogin = document.getElementById('go-login-link');
+        if (goLogin) goLogin.addEventListener('click', (e) => { e.preventDefault(); navigate('/login'); });
+
+        form.addEventListener('submit', async (e) => {
             e.preventDefault();
-            const role = document.getElementById('signup-role').value;
-            const code = document.getElementById('signup-code').value.trim();
 
-            console.log(`Giriş Denemesi: [${role.toUpperCase()}] kod="${code}"`);
+            const btn = document.getElementById('auth-submit-btn');
+            btn.innerText = 'Kaydediliyor...';
+            btn.disabled = true;
+            msgDiv.className = 'auth-message';
+            msgDiv.innerText = '';
 
-            const response = AuthService.register({
-                role,
-                email: `${role}_${code}@dershane.local`,
-                studentNo: code,
-                code: code
-            });
+            const rol = roleSelect.value;
+            const ad = document.getElementById('signup-ad').value.trim();
+            const soyad = document.getElementById('signup-soyad').value.trim();
+            const email = document.getElementById('signup-email').value.trim();
+            const sifre = document.getElementById('signup-sifre').value;
+            const sinif_seviyesi = rol === 'ogrenci' ? document.getElementById('signup-sinif').value : null;
+            const bolum = rol === 'ogrenci' ? document.getElementById('signup-bolum').value : null;
+            const brans = rol === 'ogretmen' ? (document.getElementById('signup-brans')?.value.trim() || '') : null;
 
-            if (response.success) {
-                msgDiv.className = 'auth-message auth-msg-success';
-                msgDiv.innerText = '✅ Giriş başarılı, yönlendiriliyorsunuz...';
+            try {
+                const res = await fetch('http://localhost:5000/api/auth/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ ad, soyad, email, sifre, rol, sinif_seviyesi, bolum, brans })
+                });
 
-                const btn = document.getElementById('auth-submit-btn');
-                if (btn) { btn.innerText = 'Yükleniyor...'; btn.disabled = true; }
+                const data = await res.json();
 
-                const routeMap = {
-                    student: '/student-dashboard',
-                    teacher: '/teacher-dashboard',
-                    admin: '/admin-dashboard'
-                };
-                setTimeout(() => navigate(routeMap[role] || '/'), 400);
-            } else {
+                if (data.success) {
+                    msgDiv.className = 'auth-message auth-msg-success';
+                    msgDiv.innerHTML = `✅ Kayıt başarılı! <strong>E-posta adresinize</strong> bir onay linki gönderdik. Lütfen mailinizi kontrol edin.`;
+                    form.reset();
+                } else {
+                    msgDiv.className = 'auth-message auth-msg-error';
+                    msgDiv.innerText = '❌ ' + data.message;
+                }
+            } catch (err) {
                 msgDiv.className = 'auth-message auth-msg-error';
-                msgDiv.innerText = '❌ ' + response.message;
+                msgDiv.innerText = '❌ Sunucuya bağlanılamadı. Backend çalışıyor mu?';
             }
+
+            btn.innerText = 'Kayıt Ol';
+            btn.disabled = false;
         });
     }
 };
