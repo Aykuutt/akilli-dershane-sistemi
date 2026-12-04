@@ -385,6 +385,8 @@ export const AdminDashboard = {
                 <div class="wk-sheet-row"><span>Branş</span><b>${esc(slot.teacherBranch || 'Genel')}</b></div>
                 ${slot.requestTimestamp ? `<div class="wk-sheet-row"><span>Talep zamanı</span><b>${new Date(slot.requestTimestamp).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</b></div>` : ''}
                 ${usage}
+                ${slot.attendance ? `<div class="wk-sheet-row"><span>Yoklama</span><b>${slot.attendance === 'present' ? '✅ Katıldı' : '⛔ Gelmedi'}</b></div>` : ''}
+                ${slot.teacherNote ? `<div class="wk-sheet-row"><span>Öğretmen notu</span><b>${esc(slot.teacherNote)}</b></div>` : ''}
                 <div class="wk-sheet-actions">
                     ${actions.map(([key, label, color]) => `<button data-act="${key}" style="background:${color}">${label}</button>`).join('')}
                     <button class="wk-sheet-close" data-act="close">Kapat</button>

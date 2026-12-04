@@ -29,6 +29,8 @@ export const TeacherSchedule = {
             .matrix-cell-filled { background: color-mix(in srgb, var(--accent) 15%, transparent); border-left: 4px solid var(--accent); height: 100%; border-radius: 4px; padding: 6px; display: flex; flex-direction: column; justify-content: center; align-items: center; }
             .matrix-class-name { font-weight: 800; color: var(--label); font-size: 0.9rem; margin-bottom: 2px; }
             .matrix-class-subj { color: var(--accent); font-size: 0.75rem; font-weight: 600; }
+            .row-today td { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+            .row-today .day-header { color: var(--accent) !important; box-shadow: inset 3px 0 0 var(--accent); }
         </style>
     `,
 
@@ -55,9 +57,15 @@ export const TeacherSchedule = {
             }
 
             const days = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+            const todayName = days[(new Date().getDay() + 6) % 7];
+            const todayCount = schedules.filter(s => s.day === todayName).length;
             const hours = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00'];
 
             const tableHtml = `
+                <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:1rem;">
+                    <span class="chip chip-blue">Haftada ${schedules.length} ders saati</span>
+                    <span class="chip ${todayCount ? 'chip-green' : ''}">Bugün (${todayName}) ${todayCount} ders</span>
+                </div>
                 <div style="overflow-x: auto; padding-bottom: 2rem;">
                     <table class="schedule-matrix">
                         <thead>
@@ -68,8 +76,8 @@ export const TeacherSchedule = {
                         </thead>
                         <tbody>
                             ${days.map(day => `
-                                <tr>
-                                    <td class="day-header">${day}</td>
+                                <tr class="${day === todayName ? 'row-today' : ''}">
+                                    <td class="day-header">${day}${day === todayName ? '<br><small style="color:var(--accent);">Bugün</small>' : ''}</td>
                                     ${hours.map(time => {
                                         const slot = schedules.find(s => s.day === day && s.time === time);
                                         if (slot) {
