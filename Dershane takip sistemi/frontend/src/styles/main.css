@@ -1516,3 +1516,38 @@ th.col-today { color: var(--accent) !important; }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   :root { --glass: var(--surface); --glass-strong: var(--surface); }
 }
+
+/* ==========================================================================
+   Duyuru bandı (Sistem › Ayarlar)
+   ========================================================================== */
+.announce {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin: 12px 12px 0;
+  padding: 0.85rem 1.1rem;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--orange) 10%, var(--glass));
+  backdrop-filter: var(--blur);
+  -webkit-backdrop-filter: var(--blur);
+  border: 1px solid color-mix(in srgb, var(--orange) 25%, transparent);
+  box-shadow: var(--shadow-sm);
+}
+
+.announce-icon { font-size: 1.2rem; line-height: 1.4; }
+.announce strong { font-size: 0.85rem; color: var(--orange); }
+.announce p { font-size: 0.92rem; color: var(--label); white-space: pre-line; }
+
+/* Yatay çubuk listesi (branş talebi vb.) */
+.hbar { display: grid; grid-template-columns: 110px 1fr 36px; align-items: center; gap: 10px; padding: 0.4rem 0; font-size: 0.88rem; }
+.hbar .progress { height: 10px; }
+.hbar b { text-align: right; font-variant-numeric: tabular-nums; }
+
+.settings-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem 1.25rem; }
+.settings-grid label { display: block; font-size: 0.85rem; color: var(--label-2); font-weight: 500; margin-bottom: 0.35rem; }
+.settings-grid .hint { font-size: 0.78rem; color: var(--label-3); margin-top: 0.3rem; }
+
+@media (max-width: 860px) {
+  .announce { margin: 10px 10px 0; }
+  .split-2 { grid-template-columns: 1fr !important; }
+}

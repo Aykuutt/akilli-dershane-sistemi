@@ -70,7 +70,7 @@ export const Layout = {
             <aside class="sidebar">
                 <div class="sidebar-brand">
                     <span class="brand-icon">🎓</span>
-                    <span class="brand-text">Akıllı Dershane</span>
+                    <span class="brand-text">${Layout.escape(PrefsService.getSystem().dershaneAdi)}</span>
                 </div>
 
                 <div class="sidebar-avatar" data-route="/profile" title="Profilime git">
@@ -104,6 +104,8 @@ export const Layout = {
                     </div>
                 </header>
 
+                ${Layout.announcement()}
+
                 <!-- Sayfa İçeriği -->
                 <main class="page-content page-fade-in">
                     ${pageContent}
@@ -111,6 +113,18 @@ export const Layout = {
             </div>
         </div>
         <div id="toast-container"></div>`;
+    },
+
+    escape(s = '') {
+        return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    },
+
+    // Yöneticinin Sistem › Ayarlar'dan yazdığı duyuru (tüm rollere görünür)
+    announcement() {
+        const text = (PrefsService.getSystem().duyuru || '').trim();
+        if (!text) return '';
+        const safe = Layout.escape(text);
+        return `<div class="announce" role="status"><span class="announce-icon">📣</span><div><strong>Duyuru</strong><p>${safe}</p></div></div>`;
     },
 
     getMenu(role, active) {

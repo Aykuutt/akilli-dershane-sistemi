@@ -1,6 +1,8 @@
+import { PrefsService } from './PrefsService.js';
+
 /**
  * AppointmentService
- * Depolama anahtarı: appointments_db
+ * Depolama anahtarı: Dershane_Master_Data
  */
 export class AppointmentService {
     static DB_KEY = 'Dershane_Master_Data';
@@ -99,6 +101,12 @@ export class AppointmentService {
             return { success: false, message: 'Bu slot geçmiş bir tarihte, randevu alınamaz.' };
         }
 
+        // Haftalık etüt hakkı (yönetici Sistem › Ayarlar'dan belirler)
+        const limit = PrefsService.getSystem().haftalikEtutLimiti;
+        if (limit > 0 && this.countStudentWeek(studentId, data[idx].date, data) >= limit) {
+            return { success: false, message: `Bu hafta için etüt hakkın doldu (${limit} etüt). Gelecek haftadan seçebilirsin.` };
+        }
+
         data[idx] = {
             ...data[idx],
             status: this.STATUS.PENDING,
@@ -109,6 +117,18 @@ export class AppointmentService {
 
         this.saveAll(data);
         return { success: true, message: 'Randevu talebiniz alındı, yönetici onayı bekleniyor.' };
+    }
+
+    // Öğrencinin, verilen tarihin haftasındaki (Pzt–Paz) bekleyen + onaylı etüt sayısı
+    static countStudentWeek(studentId, dateStr, data = this.getAll()) {
+        const start = this.getStartOfWeek(new Date(`${dateStr}T12:00`));
+        const end = new Date(start); end.setDate(start.getDate() + 7);
+        return data.filter(a => {
+            if (a.studentId !== studentId) return false;
+            if (a.status !== this.STATUS.PENDING && a.status !== this.STATUS.APPROVED) return false;
+            const d = new Date(`${a.date}T${a.time || '00:00'}`);
+            return d >= start && d < end;
+        }).length;
     }
 
     // YÖNETİCİ: Talepleri Listele

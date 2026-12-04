@@ -2,6 +2,10 @@ import { UserService } from '../services/UserService.js';
 import { AppointmentService } from '../services/AppointmentService.js';
 import { AnalysisService } from '../services/AnalysisService.js';
 import { Toast } from '../components/Toast.js';
+import { PrefsService } from '../services/PrefsService.js';
+import { navigate } from '../app.js';
+
+const esc = (s = '') => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 let activeSubTab = 'overview'; // overview | calendar | requests | students | weekly
 let studentSearchQuery = '';
@@ -78,6 +82,7 @@ export const AdminDashboard = {
                     <div class="admin-tab ${activeSubTab === 'students' ? 'active' : ''}" data-subtab="students">👨‍🎓 Öğrenciler</div>
                     <div class="admin-tab ${activeSubTab === 'calendar' ? 'active' : ''}" data-subtab="calendar">📅 Takvim Yönetimi</div>
                     <div class="admin-tab ${activeSubTab === 'requests' ? 'active' : ''}" data-subtab="requests">📥 Talepler (${stats.pending})</div>
+                    <div class="admin-tab ${activeSubTab === 'settings' ? 'active' : ''}" data-subtab="settings">⚙️ Ayarlar</div>
                 </div>
 
                 <div id="subtab-content">
@@ -232,23 +237,97 @@ export const AdminDashboard = {
                 const studentCount = UserService.count('ogrenci') || UserService.count('student');
                 const teacherCount = UserService.count('ogretmen') || UserService.count('teacher');
                 const users = UserService.getAll();
+                const all = AppointmentService.getAll();
+
+                // Bu haftanın slotları
+                const ws = AppointmentService.getStartOfWeek(new Date());
+                const we = new Date(ws); we.setDate(ws.getDate() + 7);
+                const week = all.filter(a => { const d = new Date(`${a.date}T${a.time}`); return d >= ws && d < we; });
+                const wBooked = week.filter(a => a.status === 'approved').length;
+                const wPending = week.filter(a => a.status === 'pending').length;
+                const wFree = week.filter(a => a.status === 'available').length;
+                const fill = week.length ? Math.round((wBooked / week.length) * 100) : 0;
+
+                // Branş bazında talep (onaylı + bekleyen, tüm zamanlar)
+                const demand = {};
+                all.filter(a => a.status === 'approved' || a.status === 'pending')
+                    .forEach(a => { const b = a.teacherBranch || 'Genel'; demand[b] = (demand[b] || 0) + 1; });
+                const demandRows = Object.entries(demand).sort((a, b) => b[1] - a[1]);
+                const maxDemand = Math.max(1, ...demandRows.map(r => r[1]));
+
+                // Öğretmen doluluğu (bu hafta)
+                const teacherRows = UserService.getByRole('teacher').map(t => {
+                    const mine = week.filter(a => a.teacherId === t.email);
+                    const booked = mine.filter(a => a.status === 'approved').length;
+                    return {
+                        name: t.name || `${t.ad || ''} ${t.soyad || ''}`.trim(),
+                        branch: t.branch || t.brans || 'Genel',
+                        total: mine.length, booked,
+                        pct: mine.length ? Math.round((booked / mine.length) * 100) : 0
+                    };
+                }).sort((a, b) => b.pct - a.pct);
+
+                const roleBadge = (r) => {
+                    const k = { ogrenci: 'student', ogretmen: 'teacher' }[r] || r;
+                    const label = { student: 'Öğrenci', teacher: 'Öğretmen', admin: 'Yönetici' }[k] || r;
+                    return `<span class="role-badge role-${k}">${label}</span>`;
+                };
+
                 return `
                     <div class="admin-stats">
                         <div class="stat-item"><div class="stat-val">${studentCount}</div><div class="stat-lab">Öğrenci</div></div>
                         <div class="stat-item"><div class="stat-val">${teacherCount}</div><div class="stat-lab">Öğretmen</div></div>
-                        <div class="stat-item"><div class="stat-val">${stats.approved}</div><div class="stat-lab">Onaylı Randevu</div></div>
-                        <div class="stat-item"><div class="stat-val">${stats.pending}</div><div class="stat-lab">Bekleyen Talep</div></div>
+                        <div class="stat-item"><div class="stat-val">${stats.approved}</div><div class="stat-lab">Onaylı Etüt</div></div>
+                        <div class="stat-item" style="cursor:pointer;" data-subtab-go="requests"><div class="stat-val" style="color:${stats.pending ? 'var(--orange)' : 'var(--label)'}">${stats.pending}</div><div class="stat-lab">Bekleyen Talep ›</div></div>
                     </div>
+
+                    <div class="grid-2" style="margin-bottom:1.25rem;">
+                        <div class="admin-card" style="margin:0;">
+                            <h3 style="margin-bottom:1rem;">📈 Bu Hafta</h3>
+                            <div class="list-row" style="border:none;padding-top:0;"><span class="muted">Etüt doluluğu</span><strong>%${fill}</strong></div>
+                            <div class="progress" style="--tone:var(--green);margin-bottom:1rem;"><span style="width:${fill}%"></span></div>
+                            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                                <span class="chip chip-green">${wBooked} onaylı</span>
+                                <span class="chip chip-orange">${wPending} bekleyen</span>
+                                <span class="chip chip-blue">${wFree} müsait</span>
+                                <span class="chip">${week.length} toplam slot</span>
+                            </div>
+                        </div>
+                        <div class="admin-card" style="margin:0;">
+                            <h3 style="margin-bottom:1rem;">📚 Branşlara Göre Talep</h3>
+                            ${demandRows.length ? demandRows.slice(0, 6).map(([b, n]) => `
+                                <div class="hbar"><span>${esc(b)}</span><div class="progress"><span style="width:${Math.round(n / maxDemand * 100)}%"></span></div><b>${n}</b></div>
+                            `).join('') : '<div class="empty-state">Henüz etüt talebi yok.</div>'}
+                        </div>
+                    </div>
+
+                    <div class="admin-card">
+                        <h3 style="margin-bottom:.25rem;">👩‍🏫 Öğretmen Doluluğu</h3>
+                        <p class="muted" style="font-size:.85rem;">Bu haftaki açık slotların ne kadarı dolu</p>
+                        <table class="admin-table">
+                            <thead><tr><th>Öğretmen</th><th>Branş</th><th>Slot</th><th style="width:40%;">Doluluk</th></tr></thead>
+                            <tbody>
+                                ${teacherRows.length ? teacherRows.map(t => `
+                                    <tr>
+                                        <td>${esc(t.name)}</td>
+                                        <td><span class="branch-badge" style="margin:0;">${esc(t.branch)}</span></td>
+                                        <td>${t.booked}/${t.total}</td>
+                                        <td><div style="display:flex;align-items:center;gap:10px;"><div class="progress" style="flex:1;--tone:var(--green)"><span style="width:${t.pct}%"></span></div><span style="width:38px;text-align:right;">%${t.pct}</span></div></td>
+                                    </tr>`).join('') : '<tr><td colspan="4" style="text-align:center;">Kayıtlı öğretmen yok.</td></tr>'}
+                            </tbody>
+                        </table>
+                    </div>
+
                     <div class="admin-card">
                         <h3 style="margin-bottom:1rem;">Son Kayıtlı Kullanıcılar</h3>
                         <table class="admin-table">
-                            <thead><tr><th>Ad Soyad</th><th>Email</th><th>Rol</th></tr></thead>
+                            <thead><tr><th>Ad Soyad</th><th>E-posta</th><th>Rol</th></tr></thead>
                             <tbody>
                                 ${users.slice(-10).reverse().map(u => `
                                     <tr>
-                                        <td>${u.name || (u.ad ? u.ad + ' ' + u.soyad : '-')}</td>
-                                        <td>${u.email}</td>
-                                        <td>${(u.rol || u.role || '').toUpperCase()}</td>
+                                        <td>${esc(u.name || (u.ad ? u.ad + ' ' + u.soyad : '-'))}</td>
+                                        <td>${esc(u.email)}</td>
+                                        <td>${roleBadge(u.rol || u.role || '')}</td>
                                     </tr>
                                 `).join('')}
                             </tbody>
@@ -258,10 +337,10 @@ export const AdminDashboard = {
             }
 
             case 'calendar':
-                const allTeachers = UserService.getAll().filter(u => u.role === 'teacher');
+                const allTeachers = UserService.getByRole('teacher').map(t => ({ ...t, name: t.name || `${t.ad || ''} ${t.soyad || ''}`.trim(), branch: t.branch || t.brans || '' }));
                 const allSlots = AppointmentService.getAll().sort((a, b) => new Date(a.date) - new Date(b.date));
                 return `
-                    <div style="display: grid; grid-template-columns: 300px 1fr; gap: 2rem;">
+                    <div class="split-2" style="display: grid; grid-template-columns: 300px 1fr; gap: 1.25rem;">
                         <div class="admin-card">
                             <h3 style="margin-bottom:1rem; color:var(--accent);">Slot Tanımla</h3>
                             <form id="add-slot-form" class="form-admin">
@@ -322,36 +401,41 @@ export const AdminDashboard = {
 
                 return `
                     <div class="admin-card">
-                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:1.25rem;">
                             <h3 style="margin:0;">Onay Bekleyen Talepler</h3>
-                            <div>
-                                <label style="font-size:0.8rem; color:var(--label-2); margin-right:8px;">Ders Filtresi:</label>
-                                <select id="request-branch-filter" class="input-admin" style="width:150px; display:inline-block; padding:5px;">
+                            <div style="display:flex; gap:8px; align-items:center;">
+                                <select id="request-branch-filter" class="input-admin" style="width:160px;" aria-label="Branş filtresi">
                                     ${branchList.map(b => `<option value="${b}" ${requestBranchFilter === b ? 'selected' : ''}>${b}</option>`).join('')}
                                 </select>
+                                ${filteredRequests.length > 1 ? `<button id="approve-all" class="btn-admin" style="background:var(--green);color:#fff;">Tümünü Onayla (${filteredRequests.length})</button>` : ''}
                             </div>
                         </div>
                         <table class="admin-table">
                             <thead><tr><th>Öğrenci</th><th>Branş</th><th>Öğretmen</th><th>Zaman</th><th>İşlem</th></tr></thead>
                             <tbody>
-                                ${filteredRequests.length === 0 ? '<tr><td colspan="5" style="text-align:center;">Bekleyen talep yok.</td></tr>' :
-                        filteredRequests.map(r => `
+                                ${filteredRequests.length === 0 ? '<tr><td colspan="5" style="text-align:center;">Bekleyen talep yok. 🎉</td></tr>' :
+                        filteredRequests.map(r => {
+                            const limit = PrefsService.getSystem().haftalikEtutLimiti;
+                            const used = AppointmentService.countStudentWeek(r.studentId, r.date);
+                            return `
                                     <tr>
-                                        <td><strong>${r.studentName}</strong></td>
-                                        <td><span class="badge-pending" style="background:color-mix(in srgb, var(--green) 7%, transparent); color:var(--green); border-color:color-mix(in srgb, var(--green) 13%, transparent);">${r.teacherBranch || 'Genel'}</span></td>
-                                        <td>${r.teacherName}</td>
-                                        <td>${r.date} ${r.time}</td>
-                                        <td>
-                                            <button class="btn-admin btn-approve" data-id="${r.id}">ONAYLA</button>
-                                            <button class="btn-admin btn-reject" data-id="${r.id}">REDDET</button>
+                                        <td><strong>${esc(r.studentName)}</strong><div style="margin-top:3px;"><span class="chip ${used > limit ? 'chip-red' : ''}" title="Bu hafta bekleyen + onaylı etüt / haftalık hak">Bu hafta ${used}/${limit}</span></div></td>
+                                        <td><span class="branch-badge" style="margin:0;">${esc(r.teacherBranch || 'Genel')}</span></td>
+                                        <td>${esc(r.teacherName)}</td>
+                                        <td>${new Date(`${r.date}T${r.time}`).toLocaleDateString('tr-TR', { weekday: 'short', day: 'numeric', month: 'short' })} · ${r.time}</td>
+                                        <td style="white-space:nowrap;">
+                                            <button class="btn-admin btn-approve" data-id="${r.id}">Onayla</button>
+                                            <button class="btn-admin btn-reject" data-id="${r.id}">Reddet</button>
                                         </td>
-                                    </tr>
-                                  `).join('')
+                                    </tr>`;
+                        }).join('')
                     }
                             </tbody>
                         </table>
                     </div>
                 `;
+            case 'settings':
+                return AdminDashboard.renderSettings();
             case 'students':
                 const allStudents = UserService.getByRole('student');
                 const filteredStudents = allStudents.filter(s =>
@@ -394,6 +478,70 @@ export const AdminDashboard = {
         }
     },
 
+    // ── Sistem › Ayarlar ───────────────────────────────────────────
+    renderSettings: () => {
+        const s = PrefsService.getSystem();
+        const days = PrefsService.daysToYks();
+        return `
+            <form id="settings-form" class="admin-card">
+                <h3 style="margin-bottom:.25rem;">Dershane Ayarları</h3>
+                <p class="muted" style="font-size:.85rem;margin-bottom:1.25rem;">Bu ayarlar tüm öğrenci ve öğretmen ekranlarına yansır.</p>
+                <div class="settings-grid">
+                    <div>
+                        <label for="set-ad">Dershane adı</label>
+                        <input id="set-ad" class="input-admin" value="${esc(s.dershaneAdi)}" maxlength="60" required>
+                    </div>
+                    <div>
+                        <label for="set-yks">YKS tarihi</label>
+                        <input id="set-yks" type="date" class="input-admin" value="${esc(s.yksTarihi)}" required>
+                        <div class="hint">Öğrenci profillerindeki geri sayım${days != null ? ` · şu an ${days} gün` : ''}. ÖSYM takvimi açıklanınca güncelleyin.</div>
+                    </div>
+                    <div>
+                        <label for="set-sure">Etüt süresi (dakika)</label>
+                        <input id="set-sure" type="number" min="10" max="180" step="5" class="input-admin" value="${s.etutSuresi}" required>
+                    </div>
+                    <div>
+                        <label for="set-limit">Öğrenci başına haftalık etüt hakkı</label>
+                        <input id="set-limit" type="number" min="0" max="20" class="input-admin" value="${s.haftalikEtutLimiti}" required>
+                        <div class="hint">0 = sınırsız. Hak dolunca öğrenci o hafta için yeni talep gönderemez.</div>
+                    </div>
+                </div>
+                <div style="margin-top:1rem;">
+                    <label for="set-duyuru" style="display:block;font-size:.85rem;color:var(--label-2);font-weight:500;margin-bottom:.35rem;">Duyuru</label>
+                    <textarea id="set-duyuru" class="note-textarea" maxlength="400" placeholder="Örn: Cumartesi deneme sınavı 10:00'da başlıyor. Boş bırakırsanız duyuru gösterilmez.">${esc(s.duyuru)}</textarea>
+                    <div class="hint" style="font-size:.78rem;color:var(--label-3);margin-top:.3rem;">Tüm kullanıcıların ekranının üstünde gösterilir.</div>
+                </div>
+                <div style="display:flex;gap:8px;margin-top:1.25rem;">
+                    <button type="submit" class="btn-admin" style="background:var(--accent);color:#fff;">Kaydet</button>
+                </div>
+            </form>
+
+            <div class="admin-card">
+                <h3 style="margin-bottom:.25rem;">Veri Dışa Aktarma</h3>
+                <p class="muted" style="font-size:.85rem;margin-bottom:1rem;">Excel'de açılabilen CSV dosyaları (Türkçe karakter uyumlu).</p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button type="button" class="btn-admin" data-export="etut" style="background:var(--fill);color:var(--label);">⬇ Etüt kayıtları</button>
+                    <button type="button" class="btn-admin" data-export="users" style="background:var(--fill);color:var(--label);">⬇ Kullanıcı listesi</button>
+                </div>
+            </div>`;
+    },
+
+    exportCsv: (kind) => {
+        const statusTr = { available: 'Müsait', pending: 'Bekliyor', approved: 'Onaylı', rejected: 'Reddedildi' };
+        const rows = kind === 'users'
+            ? [['Ad Soyad', 'E-posta', 'Rol'], ...UserService.getAll().map(u => [u.name || `${u.ad || ''} ${u.soyad || ''}`.trim(), u.email, u.rol || u.role || ''])]
+            : [['Tarih', 'Saat', 'Öğretmen', 'Branş', 'Öğrenci', 'Durum'],
+               ...AppointmentService.getAll()
+                   .sort((a, b) => `${a.date}${a.time}`.localeCompare(`${b.date}${b.time}`))
+                   .map(a => [a.date, a.time, a.teacherName, a.teacherBranch || 'Genel', a.studentName || '', statusTr[a.status] || a.status])];
+        // Excel'in Türkçe ayarı için ; ayırıcı + UTF-8 BOM
+        const csv = '﻿' + rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(';')).join('\r\n');
+        const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+        const a = Object.assign(document.createElement('a'), { href: url, download: `${kind === 'users' ? 'kullanicilar' : 'etutler'}-${new Date().toISOString().slice(0, 10)}.csv` });
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    },
+
     renderTeacherScheduleDrawer: (teacherEmail) => {
         const allUsers = UserService.getAll();
         const teacher = allUsers.find(u => u.email === teacherEmail);
@@ -429,7 +577,7 @@ export const AdminDashboard = {
                     <div style="font-weight:700; color:var(--label); font-size:0.9rem;">${s.date} · ${s.time}</div>
                     ${s.studentName ? `<div style="font-size:0.8rem; color:var(--label-2); margin-top:2px;">👤 ${s.studentName}</div>` : '<div style="font-size:0.8rem; color:var(--label-3);">Öğrenci atanmamış</div>'}
                 </div>
-                <span style="font-size:0.7rem; font-weight:700; padding:3px 8px; border-radius:4px; background:${statusColor[s.status]}22; color:${statusColor[s.status]}; border:1px solid ${statusColor[s.status]}44;">${statusLabel[s.status] || s.status}</span>
+                <span style="font-size:0.7rem; font-weight:700; padding:3px 8px; border-radius:4px; background:color-mix(in srgb, ${statusColor[s.status]} 13%, transparent); color:${statusColor[s.status]}; border:none; border-radius:999px;">${statusLabel[s.status] || s.status}</span>
             </div>
         `;
 
@@ -456,7 +604,7 @@ export const AdminDashboard = {
                                 ${daySlots.length === 0
                                     ? '<div style="font-size:0.8rem; color:var(--separator);">Ders yok</div>'
                                     : daySlots.map(s => `
-                                        <div style="font-size:0.8rem; padding:4px 6px; border-radius:4px; margin-bottom:4px; background:${statusColor[s.status]}15; color:${statusColor[s.status]}; font-weight:600;">
+                                        <div style="font-size:0.8rem; padding:4px 6px; border-radius:4px; margin-bottom:4px; background:color-mix(in srgb, ${statusColor[s.status]} 12%, transparent); color:${statusColor[s.status]}; font-weight:600;">
                                             ${s.time} ${s.studentName ? '- ' + s.studentName.split(' ')[0] : ''}
                                         </div>
                                     `).join('')
@@ -560,6 +708,46 @@ export const AdminDashboard = {
                 selectedTeacherId = null;
                 AdminDashboard.refresh();
             });
+        });
+
+        // Genel bakıştaki kısayol kartları (ör. Bekleyen Talep)
+        document.querySelectorAll('[data-subtab-go]').forEach(el => {
+            el.addEventListener('click', () => {
+                activeSubTab = el.getAttribute('data-subtab-go');
+                AdminDashboard.refresh();
+            });
+        });
+
+        // Ayarlar kaydet
+        document.getElementById('settings-form')?.addEventListener('submit', (e) => {
+            e.preventDefault();
+            PrefsService.setSystem({
+                dershaneAdi: document.getElementById('set-ad').value.trim() || PrefsService.SYSTEM_DEFAULTS.dershaneAdi,
+                yksTarihi: document.getElementById('set-yks').value,
+                etutSuresi: Math.max(10, parseInt(document.getElementById('set-sure').value, 10) || 40),
+                haftalikEtutLimiti: Math.max(0, parseInt(document.getElementById('set-limit').value, 10) || 0),
+                duyuru: document.getElementById('set-duyuru').value.trim()
+            });
+            Toast.show('Ayarlar kaydedildi.', 'success');
+            // Duyuru bandı ve marka adı için tüm düzeni yeniden çiz
+            document.querySelector('.layout')?.remove();
+            navigate('/admin-dashboard');
+            activeSubTab = 'settings';
+            AdminDashboard.refresh();
+        });
+
+        // CSV dışa aktarma
+        document.querySelectorAll('[data-export]').forEach(btn =>
+            btn.addEventListener('click', () => AdminDashboard.exportCsv(btn.dataset.export)));
+
+        // Toplu onay
+        document.getElementById('approve-all')?.addEventListener('click', () => {
+            const ids = AppointmentService.getPendingRequests()
+                .filter(r => requestBranchFilter === 'Tümü' || (r.teacherBranch || 'Genel') === requestBranchFilter)
+                .map(r => r.id);
+            ids.forEach(id => AppointmentService.processRequest(id, 'approve'));
+            Toast.show(`${ids.length} talep onaylandı.`, 'success');
+            AdminDashboard.refresh();
         });
 
         // Öğretmen Kartı Tıklama
@@ -708,7 +896,7 @@ export const AdminDashboard = {
                     .quick-modal-overlay { position: absolute; inset: 0; background: var(--scrim); backdrop-filter: blur(8px); }
                     .quick-modal-box { position: relative; z-index: 1; width: min(400px, 92vw); background: var(--glass-strong); backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%); border: 1px solid var(--glass-stroke); border-radius: 24px; padding: 2rem; box-shadow: var(--shadow-lg); transform: scale(0.94); transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
                     .quick-modal-container.visible { opacity: 1; }
-                    .quick-modal-container.visible .quick-modal-box { position: relative; z-index: 1; width: min(400px, 92vw); background: var(--glass-strong); backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%); border: 1px solid var(--glass-stroke); border-radius: 24px; padding: 2rem; box-shadow: var(--shadow-lg); transform: scale(0.94); transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+                    .quick-modal-container.visible .quick-modal-box { transform: scale(1); }
                     
                     .modal-title { font-size: 1.2rem; font-weight: 700; color: var(--label); margin-bottom: 0.5rem; text-align: center; }
                     .modal-info { background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--accent); padding: 10px; border-radius: 12px; margin-bottom: 1.5rem; text-align: center; font-size: 0.85rem; font-weight: 600; border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent); }
@@ -729,7 +917,7 @@ export const AdminDashboard = {
                     <div class="form-admin">
                         <div>
                             <label class="modal-label">Eğitmen Seçimi</label>
-                            <select id="quick-teacher" class="input-admin" style="background: var(--scrim); border: 1px solid var(--glass-stroke);">
+                            <select id="quick-teacher" class="input-admin">
                                 <option value="">Bir öğretmen seçin...</option>
                                 ${teacherOptions}
                             </select>
