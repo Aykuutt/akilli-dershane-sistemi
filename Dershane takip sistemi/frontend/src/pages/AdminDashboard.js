@@ -4,6 +4,7 @@ import { AnalysisService } from '../services/AnalysisService.js';
 import { Toast } from '../components/Toast.js';
 import { PrefsService } from '../services/PrefsService.js';
 import { navigate } from '../app.js';
+import { DemoDataService } from '../services/DemoDataService.js';
 
 const esc = (s = '') => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -737,6 +738,19 @@ export const AdminDashboard = {
                     <button type="button" class="btn-admin" data-export="etut" style="background:var(--fill);color:var(--label);">⬇ Etüt kayıtları</button>
                     <button type="button" class="btn-admin" data-export="users" style="background:var(--fill);color:var(--label);">⬇ Kullanıcı listesi</button>
                 </div>
+            </div>
+
+            <div class="admin-card">
+                <h3 style="margin-bottom:.25rem;">🧪 Demo Verisi</h3>
+                <p class="muted" style="font-size:.85rem;margin-bottom:1rem;">
+                    Sistemi tanıtmak için 6 öğretmen ve 7 öğrenciye; geçen/bu/gelecek hafta etütleri, talepler, yoklama ve öğretmen notları,
+                    deneme sonuçları, ders programları ve çalışma planı oluşturur. Gerçek kayıtlara dokunmaz; temizle yalnızca demo kayıtlarını siler.
+                    <br>Hesaplar backend'de <code>node create_demo_users.js</code> ile açılır (öğretmen şifresi <code>ogretmen123</code>, öğrenci <code>ogrenci123</code>).
+                </p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                    <button type="button" class="btn-admin" id="demo-seed" style="background:var(--accent);color:#fff;">${DemoDataService.isLoaded() ? '↻ Demo verisini yenile' : '＋ Demo verisi yükle'}</button>
+                    ${DemoDataService.isLoaded() ? '<button type="button" class="btn-admin" id="demo-clear" style="background:color-mix(in srgb, var(--red) 12%, transparent);color:var(--red);">Demo verisini temizle</button><span class="chip chip-green">Yüklü</span>' : ''}
+                </div>
             </div>`;
     },
 
@@ -953,6 +967,26 @@ export const AdminDashboard = {
         // CSV dışa aktarma
         document.querySelectorAll('[data-export]').forEach(btn =>
             btn.addEventListener('click', () => AdminDashboard.exportCsv(btn.dataset.export)));
+
+        // Demo verisi
+        document.getElementById('demo-seed')?.addEventListener('click', async () => {
+            const r = DemoDataService.seed();
+            await UserService.fetchAndSync(); // demo hesapları kullanıcı listesine gelsin
+            document.querySelector('.layout')?.remove(); // duyuru bandı için düzeni yeniden çiz
+            navigate('/admin-dashboard');
+            activeSubTab = 'settings';
+            AdminDashboard.refresh();
+            Toast.show(`Demo yüklendi: ${r.slots} etüt saati (${r.booked} dolu, ${r.pending} onay bekliyor), ${r.exams} deneme, ${r.lessons} ders.`, 'success');
+        });
+        document.getElementById('demo-clear')?.addEventListener('click', () => {
+            if (!confirm('Demo kayıtları silinsin mi? Gerçek kayıtlar etkilenmez.')) return;
+            DemoDataService.clear();
+            document.querySelector('.layout')?.remove();
+            navigate('/admin-dashboard');
+            activeSubTab = 'settings';
+            AdminDashboard.refresh();
+            Toast.show('Demo verisi temizlendi.', 'info');
+        });
 
         // Toplu onay
         document.getElementById('approve-all')?.addEventListener('click', () => {
