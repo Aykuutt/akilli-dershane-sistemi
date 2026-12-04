@@ -14,7 +14,9 @@ export class UserService {
 
     static async fetchAndSync() {
         try {
-            const res = await fetch('http://localhost:5000/api/auth/users');
+            const res = await fetch('http://localhost:5000/api/auth/users', {
+                headers: { Authorization: `Bearer ${localStorage.getItem('token') || ''}` }
+            });
             const data = await res.json();
             if (data.success) {
                 const normalizedUsers = data.users.map(u => ({

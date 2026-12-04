@@ -1,4 +1,5 @@
 import { App } from './app.js';
+import { PrefsService } from './services/PrefsService.js';
 
 function migrateStorage() {
     const DB_KEY = 'appointments_db';
@@ -54,6 +55,7 @@ function getInitialRoute() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    PrefsService.applySavedTheme();
     try { migrateStorage(); } catch (e) { console.warn('[index] migrateStorage hatası:', e); }
 
     const rootElement = document.getElementById('app-container');

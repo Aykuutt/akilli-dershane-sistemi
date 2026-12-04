@@ -2,6 +2,7 @@ import { navigate } from '../app.js';
 import { AuthService } from '../services/AuthService.js';
 import { AppointmentService } from '../services/AppointmentService.js';
 import { ClassScheduleService } from '../services/ClassScheduleService.js';
+import { PrefsService } from '../services/PrefsService.js';
 
 /**
  * Layout — Sol sidebar + üst bar.
@@ -56,6 +57,7 @@ export const Layout = {
     },
 
     render(pageContent, activePage = '') {
+        PrefsService.applySavedTheme();
         const user = AuthService.getCurrentUser() || {};
         const roleLabel = { student: 'Öğrenci', teacher: 'Öğretmen', admin: 'Yönetici', ogrenci: 'Öğrenci', ogretmen: 'Öğretmen' };
 

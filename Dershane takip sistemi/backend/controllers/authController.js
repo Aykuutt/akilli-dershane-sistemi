@@ -201,6 +201,35 @@ exports.login = async (req, res) => {
     res.status(500).json({ success: false, message: 'Sunucu hatası', error: error.message });
   }
 };
+// ŞİFRE DEĞİŞTİR (giriş yapmış kullanıcı, mevcut şifre doğrulanır)
+exports.changePassword = async (req, res) => {
+  try {
+    const { mevcutSifre, yeniSifre } = req.body;
+    if (!mevcutSifre || !yeniSifre) {
+      return res.status(400).json({ success: false, message: 'Mevcut ve yeni şifre zorunludur.' });
+    }
+    if (yeniSifre.length < 6) {
+      return res.status(400).json({ success: false, message: 'Yeni şifre en az 6 karakter olmalı.' });
+    }
+
+    const kullanici = await User.findByPk(req.auth.id);
+    if (!kullanici) {
+      return res.status(404).json({ success: false, message: 'Kullanıcı bulunamadı.' });
+    }
+
+    const dogru = await bcrypt.compare(mevcutSifre, kullanici.sifre_hash);
+    if (!dogru) {
+      return res.status(401).json({ success: false, message: 'Mevcut şifre hatalı.' });
+    }
+
+    await kullanici.update({ sifre_hash: await bcrypt.hash(yeniSifre, 10) });
+    res.status(200).json({ success: true, message: 'Şifreniz güncellendi.' });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ success: false, message: 'Sunucu hatası' });
+  }
+};
+
 // TÜM KULLANICILARI GETİR (Admin İçin)
 exports.getAllUsers = async (req, res) => {
   try {
