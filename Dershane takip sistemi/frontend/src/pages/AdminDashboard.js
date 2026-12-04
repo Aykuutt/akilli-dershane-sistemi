@@ -665,15 +665,15 @@ export const AdminDashboard = {
                                    value="${studentSearchQuery}" style="width:250px;">
                         </div>
                         <table class="admin-table">
-                            <thead><tr><th>Öğrenci No</th><th>Ad Soyad</th><th>Alan</th><th>İşlem</th></tr></thead>
+                            <thead><tr><th>Sınıf</th><th>Ad Soyad</th><th>Alan</th><th>İşlem</th></tr></thead>
                             <tbody>
                                 ${filteredStudents.length === 0 ? '<tr><td colspan="4" style="text-align:center;">Öğrenci bulunamadı.</td></tr>' :
                         filteredStudents.map(s => {
                             const results = AnalysisService.getStudentResults(s.studentNo || s.email);
-                            const alan = results.length > 0 ? (results[results.length - 1].alan === 'sayisal' ? 'Sayısal' : 'EA') : '-';
+                            const alan = results.length > 0 ? (results[results.length - 1].alan === 'sayisal' ? 'Sayısal' : 'EA') : (s.bolum || '-');
                             return `
                                       <tr>
-                                          <td><code>${s.studentNo || '-'}</code></td>
+                                          <td>${s.sinif_seviyesi ? `${s.sinif_seviyesi}. sınıf` : (s.studentNo ? `<code>${s.studentNo}</code>` : '-')}</td>
                                           <td style="color:var(--label); font-weight:600;">${s.name}</td>
                                           <td><span class="badge-pending" style="background:color-mix(in srgb, var(--accent) 7%, transparent); color:var(--accent); border-color:color-mix(in srgb, var(--accent) 13%, transparent);">${alan}</span></td>
                                           <td>
@@ -762,7 +762,7 @@ export const AdminDashboard = {
         if (!teacher) return '';
 
         const teacherName = teacher.name || `${teacher.ad || ''} ${teacher.soyad || ''}`.trim();
-        const branch = teacher.brans || teacher.branch || 'Genel';
+        const branch = teacher.branch || teacher.brans || 'Genel';
         const allAppts = AppointmentService.getAll();
         const teacherSlots = allAppts
             .filter(a => a.teacherId === teacherEmail)
@@ -1098,7 +1098,7 @@ export const AdminDashboard = {
         let teacherOptions = teachers.length > 0
             ? teachers.map(t => {
                 const name = t.name || (t.ad ? `${t.ad} ${t.soyad}` : 'İsimsiz Öğretmen');
-                const branch = t.brans || t.branch || 'Genel';
+                const branch = t.branch || t.brans || 'Genel';
                 return `<option value="${t.email}" data-name="${name}" data-branch="${branch}">${name} (${branch})</option>`;
             }).join('')
             : '<option value="">Öğretmen bulunamadı</option>';

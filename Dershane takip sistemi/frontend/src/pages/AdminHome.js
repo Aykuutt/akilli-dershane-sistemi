@@ -72,7 +72,7 @@ export const AdminHome = {
                 ` : allTeachers.map(t => {
                     const teacherName = t.name || `${t.ad || ''} ${t.soyad || ''}`.trim();
                     const initials = teacherName.trim().split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
-                    const branch = t.brans || t.branch || 'Genel';
+                    const branch = t.branch || t.brans || 'Genel';
                     const scheduleCount = ClassScheduleService.getByTeacher(t.email).length;
                     
                     return `
@@ -103,7 +103,7 @@ export const AdminHome = {
         }
 
         const teacherName = teacher.name || `${teacher.ad || ''} ${teacher.soyad || ''}`.trim();
-        const branch = teacher.brans || teacher.branch || 'Genel';
+        const branch = teacher.branch || teacher.brans || 'Genel';
         const schedules = ClassScheduleService.getByTeacher(selectedTeacherId);
         
         const days = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];

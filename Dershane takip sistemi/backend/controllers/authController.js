@@ -233,10 +233,21 @@ exports.changePassword = async (req, res) => {
 // TÜM KULLANICILARI GETİR (Admin İçin)
 exports.getAllUsers = async (req, res) => {
   try {
-    const users = await User.findAll({
-      attributes: ['id', 'ad', 'soyad', 'email', 'rol', 'is_verified']
-    });
-    res.status(200).json({ success: true, users });
+    const [users, students, teachers] = await Promise.all([
+      User.findAll({ attributes: ['id', 'ad', 'soyad', 'email', 'rol', 'is_verified'] }),
+      Student.findAll({ attributes: ['user_id', 'sinif_seviyesi', 'bolum'] }),
+      Teacher.findAll({ attributes: ['user_id', 'brans'] })
+    ]);
+    // Öğretmen branşı ve öğrenci sınıf/bölüm bilgisi ayrı tablolarda; listeye ekle
+    const studentBy = new Map(students.map(s => [s.user_id, s]));
+    const teacherBy = new Map(teachers.map(t => [t.user_id, t]));
+    const result = users.map(u => ({
+      ...u.toJSON(),
+      sinif_seviyesi: studentBy.get(u.id)?.sinif_seviyesi ?? null,
+      bolum: studentBy.get(u.id)?.bolum ?? null,
+      brans: teacherBy.get(u.id)?.brans ?? null
+    }));
+    res.status(200).json({ success: true, users: result });
   } catch (error) {
     res.status(500).json({ success: false, message: 'Sunucu hatası', error: error.message });
   }

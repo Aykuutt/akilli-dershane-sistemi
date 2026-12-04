@@ -19,10 +19,14 @@ export class UserService {
             });
             const data = await res.json();
             if (data.success) {
+                // Profilim'den elle düzenlenen branş korunur; yoksa backend'deki branş kullanılır
+                const previous = new Map(this.getAll().map(u => [u.email, u]));
+                const backendBranch = b => (b && b !== 'Belirtilmedi' ? b : '');
                 const normalizedUsers = data.users.map(u => ({
                     ...u,
                     name: `${u.ad} ${u.soyad}`,
-                    role: u.rol // Frontend 'role' bekliyor
+                    role: u.rol, // Frontend 'role' bekliyor
+                    branch: previous.get(u.email)?.branch || backendBranch(u.brans)
                 }));
                 localStorage.setItem(this.DB_KEY, JSON.stringify(normalizedUsers));
                 return true;
