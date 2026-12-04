@@ -13,6 +13,12 @@ let selectedStudentId = null; // Öğrenci Drawer kontrolü için
 let selectedTeacherId = null; // Öğretmen Drawer kontrolü için
 let requestBranchFilter = 'Tümü';
 let selectedWeekStart = null; // null ise cari hafta
+let weeklyBranch = 'Tümü';
+let weeklyTeacher = 'Tümü';
+let weeklyShowAvailable = true;
+
+// Yerel YYYY-MM-DD (toISOString UTC'ye çevirdiği için Türkiye saatinde bir gün geri kayıyordu)
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
 export const AdminDashboard = {
     render: (startTab = null) => {
@@ -31,7 +37,7 @@ export const AdminDashboard = {
                 </style>
                 <div class="admin-header">
                     <h1>Haftalık Planlama ve Takip</h1>
-                    <p style="color: var(--label-2);">Tüm dershanenin haftalık trafik ve randevu matrisi</p>
+                    <p style="color: var(--label-2);">Tüm öğretmenlerin etüt programı — filtrele, tıklayıp yönet, yazdır</p>
                 </div>
                 ${AdminDashboard.renderWeeklyGrid()}
             </div>`;
@@ -93,142 +99,348 @@ export const AdminDashboard = {
     },
 
     renderWeeklyGrid: () => {
-        const days = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
-        const hours = ['09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00', '19:00', '20:00'];
-
-        // Hafta hesaplama
         const now = new Date();
-        const start = selectedWeekStart ? new Date(selectedWeekStart) : AppointmentService.getStartOfWeek(now);
-        const isPastWeek = start < AppointmentService.getStartOfWeek(now);
+        const thisMonday = AppointmentService.getStartOfWeek(now);
+        const start = selectedWeekStart ? new Date(selectedWeekStart) : thisMonday;
+        const isPastWeek = start < thisMonday;
+        const isThisWeek = start.getTime() === thisMonday.getTime();
+        const todayStr = ymd(now);
 
-        const weekDates = [];
-        for (let i = 0; i < 7; i++) {
+        // Yerel tarih (toISOString UTC'ye çevirip günü kaydırıyordu)
+        const weekDates = Array.from({ length: 7 }, (_, i) => {
             const d = new Date(start);
             d.setDate(start.getDate() + i);
-            weekDates.push({
-                full: d.toISOString().split('T')[0],
-                dayName: d.toLocaleString('tr-TR', { weekday: 'long' }),
-                label: `${d.getDate()} ${d.toLocaleString('tr-TR', { month: 'short' })}`
-            });
-        }
+            return {
+                full: ymd(d),
+                dayName: d.toLocaleDateString('tr-TR', { weekday: 'long' }),
+                label: d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' })
+            };
+        });
+        const dateSet = new Set(weekDates.map(w => w.full));
+        const weekAll = AppointmentService.getAll().filter(a => dateSet.has(a.date));
 
-        const allAppts = AppointmentService.getAll();
-        const weekLabel = `${weekDates[0].full} / ${weekDates[6].full}`;
+        // Filtre seçenekleri
+        const teacherMap = new Map();
+        UserService.getByRole('teacher').forEach(t => {
+            teacherMap.set(t.email, t.name || [t.ad, t.soyad].filter(Boolean).join(' ') || t.email);
+        });
+        weekAll.forEach(a => { if (!teacherMap.has(a.teacherId)) teacherMap.set(a.teacherId, a.teacherName || a.teacherId); });
+        const branches = [...new Set(weekAll.map(a => a.teacherBranch || 'Genel'))].sort((a, b) => a.localeCompare(b, 'tr'));
+        if (weeklyBranch !== 'Tümü' && !branches.includes(weeklyBranch)) branches.push(weeklyBranch);
+
+        const scoped = weekAll.filter(a =>
+            (weeklyBranch === 'Tümü' || (a.teacherBranch || 'Genel') === weeklyBranch) &&
+            (weeklyTeacher === 'Tümü' || a.teacherId === weeklyTeacher));
+        const visible = scoped.filter(a => weeklyShowAvailable || a.status !== 'available');
+
+        // Özet
+        const count = s => scoped.filter(a => a.status === s).length;
+        const approved = count('approved'), pending = count('pending'), available = count('available');
+        const fill = scoped.length ? Math.round(((approved + pending) / scoped.length) * 100) : 0;
+        const perDay = weekDates.map(w => scoped.filter(a => a.date === w.full && (a.status === 'approved' || a.status === 'pending')).length);
+        const busiestIdx = perDay.indexOf(Math.max(...perDay));
+        const busiest = perDay[busiestIdx] > 0 ? weekDates[busiestIdx].dayName : '—';
+
+        // Saat satırları: 09–20 + bu haftadaki mesai dışı etütler; 09:30 gibi saatler kendi saat satırına düşer
+        const bucket = t => `${String(t || '00:00').slice(0, 2)}:00`;
+        const hourSet = new Set(Array.from({ length: 12 }, (_, i) => `${String(9 + i).padStart(2, '0')}:00`));
+        visible.forEach(a => hourSet.add(bucket(a.time)));
+        const hours = [...hourSet].sort();
+
+        const cells = new Map();
+        visible.forEach(a => {
+            const key = `${a.date}|${bucket(a.time)}`;
+            if (!cells.has(key)) cells.set(key, []);
+            cells.get(key).push(a);
+        });
+        cells.forEach(list => list.sort((x, y) => x.time.localeCompare(y.time)));
+
+        const statusMeta = {
+            approved: { cls: 'wk-approved', label: 'Onaylı' },
+            pending: { cls: 'wk-pending', label: 'Onay bekliyor' },
+            available: { cls: 'wk-available', label: 'Müsait' },
+            rejected: { cls: 'wk-rejected', label: 'Reddedildi' }
+        };
+        const chip = a => {
+            const m = statusMeta[a.status] || statusMeta.available;
+            const who = a.studentName ? esc(a.studentName) : m.label;
+            const time = a.time && !a.time.endsWith(':00') ? `<small>${esc(a.time)}</small>` : '';
+            return `<button type="button" class="wk-chip ${m.cls}" data-slot="${esc(a.id)}"
+                        title="${esc(a.teacherName || '')} · ${esc(a.teacherBranch || 'Genel')} · ${esc(a.time)} · ${m.label}">
+                        <span class="wk-chip-top"><b>${who}</b>${time}</span>
+                        <span class="wk-chip-sub">${esc(a.teacherBranch || 'Genel')} · ${esc(a.teacherName || '')}</span>
+                    </button>`;
+        };
+
+        const rangeLabel = `${weekDates[0].label} – ${weekDates[6].label} ${new Date(`${weekDates[6].full}T12:00`).getFullYear()}`;
+        const weekNote = isThisWeek ? 'Bu hafta' : isPastWeek ? 'Geçmiş hafta · yeni slot açılamaz' : 'İleri tarih';
+        const opt = (val, label, cur) => `<option value="${esc(val)}" ${val === cur ? 'selected' : ''}>${esc(label)}</option>`;
 
         return `
-            <div class="admin-card no-print" style="padding:1rem; overflow-x:auto;">
-                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
-                    <div style="display:flex; align-items:center; gap:15px;">
-                        <h3 style="margin:0;">Haftalık Planlama ve Takip</h3>
-                        <div class="week-picker">
-                            <button id="prev-week" class="btn-week">&lsaquo;</button>
-                            <span id="current-week-label" style="min-width:200px; text-align:center; font-weight:600; color:var(--accent);">
-                                ${weekLabel}
-                            </span>
-                            <button id="next-week" class="btn-week">&rsaquo;</button>
-                        </div>
-                    </div>
-                    <div style="display:flex; gap:10px; align-items:center;">
-                        ${isPastWeek ? '<span class="badge-pending" style="color:var(--label-2); border-color:var(--separator); margin-right:10px;">SALT OKUNUR (GEÇMİŞ)</span>' : ''}
-                        <button id="print-weekly" class="btn-admin" style="background:var(--green); display:flex; align-items:center; gap:5px;">
-                            <span>🖨️</span> PDF / Yazdır
-                        </button>
-                    </div>
+            <div class="wk-toolbar no-print">
+                <div class="wk-nav">
+                    <button id="prev-week" class="btn-week" aria-label="Önceki hafta">&lsaquo;</button>
+                    <div class="wk-range"><strong>${rangeLabel}</strong><small>${weekNote}</small></div>
+                    <button id="next-week" class="btn-week" aria-label="Sonraki hafta">&rsaquo;</button>
+                    ${isThisWeek ? '' : '<button id="week-today" class="wk-btn">Bugün</button>'}
                 </div>
-
-                <div class="weekly-grid-container" id="printable-area">
-                    <!-- Yazdırma sırasında görünecek başlık -->
-                    <div class="print-only-header" style="display:none; text-align:center; padding: 20px 0;">
-                        <h1 style="color:black !important; margin:0; font-family: sans-serif;">Dershane Haftalık Programı</h1>
-                        <h3 style="color:black !important; margin:5px 0; font-family: sans-serif;">${weekLabel}</h3>
-                    </div>
-
-                    <table class="weekly-grid">
-                        <thead>
-                            <tr>
-                                <th style="width:70px;">Saat</th>
-                                ${weekDates.map((wd) => `<th>${wd.dayName}<br><small class="date-label">${wd.label}</small></th>`).join('')}
-                            </tr>
-                        </thead>
-                        <tbody>
-                            ${hours.map(h => `
-                                <tr>
-                                    <td class="hour-cell">${h}</td>
-                                    ${weekDates.map(wDate => {
-            const date = wDate.full;
-            const slot = allAppts.find(a => a.date === date && a.time === h);
-            let cellContent = '';
-            let cellClass = '';
-            if (slot) {
-                if (slot.status === 'approved' || slot.status === 'pending') {
-                    cellClass = slot.status === 'approved' ? 'cell-approved' : 'cell-pending';
-                    cellContent = `
-                        <div class="slot-details">
-                            <div class="student-name">${slot.studentName}</div>
-                            <div class="branch-name">${slot.teacherBranch || 'Genel'}</div>
-                            <div class="teacher-name">${slot.teacherName}</div>
-                        </div>
-                    `;
-                } else if (slot.status === 'available') {
-                    cellClass = 'cell-available';
-                    cellContent = '<small class="available-label">MÜSAİT</small>';
-                }
-            }
-            return `
-                                            <td class="grid-cell ${cellClass} ${isPastWeek ? 'cell-readonly' : ''}" 
-                                                data-date="${date}" data-time="${h}" data-id="${slot?.id || ''}">
-                                                <div class="cell-inner">${cellContent}</div>
-                                            </td>`;
-        }).join('')}
-                                </tr>
-                            `).join('')}
-                        </tbody>
-                    </table>
+                <div class="wk-filters">
+                    <select id="wk-branch" class="wk-select" aria-label="Branş filtresi">
+                        ${opt('Tümü', 'Tüm branşlar', weeklyBranch)}
+                        ${branches.map(b => opt(b, b, weeklyBranch)).join('')}
+                    </select>
+                    <select id="wk-teacher" class="wk-select" aria-label="Öğretmen filtresi">
+                        ${opt('Tümü', 'Tüm öğretmenler', weeklyTeacher)}
+                        ${[...teacherMap].sort((a, b) => a[1].localeCompare(b[1], 'tr')).map(([email, name]) => opt(email, name, weeklyTeacher)).join('')}
+                    </select>
+                    <label class="wk-check"><input type="checkbox" id="wk-show-available" ${weeklyShowAvailable ? 'checked' : ''}> Müsait slotlar</label>
+                </div>
+                <div class="wk-actions">
+                    ${isPastWeek ? '' : '<button id="wk-copy-next" class="wk-btn" title="Bu haftadaki slotları (filtreye göre) bir sonraki haftaya müsait olarak açar">⧉ Sonraki haftaya kopyala</button>'}
+                    <button id="print-weekly" class="wk-btn wk-btn-primary">🖨️ Yazdır / PDF</button>
                 </div>
             </div>
-            <style>
-                .btn-week { background: var(--fill); border: none; color: var(--label); width: 30px; height: 30px; border-radius: 50%; cursor: pointer; font-size: 1.1rem; line-height: 1; }
-                .btn-week:hover { background: var(--separator); }
-                .weekly-grid-container { overflow-x: auto; background: var(--surface); border-radius: 14px; border: 1px solid var(--separator-soft); }
-                .weekly-grid { width: 100%; border-collapse: collapse; min-width: 900px; table-layout: fixed; }
-                .weekly-grid th, .weekly-grid td { border: 1px solid var(--separator-soft); text-align: center; word-wrap: break-word; overflow-wrap: break-word; }
-                .weekly-grid th { padding: 10px; background: var(--fill); color: var(--label); font-size: 0.82rem; font-weight: 600; }
-                .date-label { color: var(--label-2); }
-                .hour-cell { background: var(--fill); color: var(--label-2); font-weight: 600; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
-                .grid-cell { height: 85px; vertical-align: top; cursor: pointer; transition: 0.2s; position: relative; }
-                .grid-cell:hover:not(.cell-readonly) { background: color-mix(in srgb, var(--accent) 10%, transparent); }
-                .cell-inner { font-size: 0.75rem; padding: 4px; height: 100%; display: flex; flex-direction: column; justify-content: center; line-height: 1.3; }
-                
-                .slot-details { display: flex; flex-direction: column; gap: 2px; }
-                .student-name { font-weight: 700; color: var(--label); font-size: 0.8rem; padding-bottom: 2px; }
-                .teacher-name { color: var(--label-2); font-size: 0.7rem; }
-                .branch-name { color: var(--accent); font-weight: 600; font-size: 0.7rem; }
-                .available-label { color: var(--accent); opacity: 0.6; font-weight: 600; letter-spacing: 1px; }
 
-                .cell-approved { background: color-mix(in srgb, var(--green) 12%, transparent); box-shadow: inset 3px 0 0 var(--green); }
-                .cell-pending { background: color-mix(in srgb, var(--orange) 12%, transparent); box-shadow: inset 3px 0 0 var(--orange); }
-                .cell-available { background: color-mix(in srgb, var(--accent) 5%, transparent); }
-                .cell-readonly { cursor: default; }
+            <div class="wk-kpis no-print">
+                <div class="wk-kpi"><span>${scoped.length}</span><label>Toplam slot</label></div>
+                <div class="wk-kpi" style="--tone:var(--green)"><span>${approved}</span><label>Onaylı etüt</label></div>
+                <div class="wk-kpi" style="--tone:var(--orange)"><span>${pending}</span><label>Onay bekleyen</label></div>
+                <div class="wk-kpi" style="--tone:var(--accent)"><span>${available}</span><label>Boş slot</label></div>
+                <div class="wk-kpi"><span>%${fill}</span><label>Doluluk</label><div class="wk-meter"><i style="width:${fill}%"></i></div></div>
+                <div class="wk-kpi"><span class="wk-kpi-text">${esc(busiest)}</span><label>En yoğun gün</label></div>
+            </div>
+
+            <div class="wk-legend no-print">
+                <span><i class="wk-dot" style="--tone:var(--green)"></i>Onaylı</span>
+                <span><i class="wk-dot" style="--tone:var(--orange)"></i>Onay bekliyor</span>
+                <span><i class="wk-dot" style="--tone:var(--accent)"></i>Müsait</span>
+                <span><i class="wk-dot" style="--tone:var(--red)"></i>Reddedildi</span>
+                <span class="wk-hint">${isPastWeek ? 'Etüde tıkla: ayrıntı' : 'Etüde tıkla: onayla / reddet / iptal · Boş hücreye tıkla: slot aç'}</span>
+            </div>
+
+            <div class="weekly-grid-container" id="printable-area">
+                <div class="print-only-header" style="display:none; text-align:center; padding: 20px 0;">
+                    <h1 style="color:black !important; margin:0; font-family: sans-serif;">${esc(PrefsService.getSystem().dershaneAdi)} · Haftalık Etüt Programı</h1>
+                    <h3 style="color:black !important; margin:5px 0; font-family: sans-serif;">${rangeLabel}${weeklyBranch !== 'Tümü' ? ` · ${esc(weeklyBranch)}` : ''}${weeklyTeacher !== 'Tümü' ? ` · ${esc(teacherMap.get(weeklyTeacher) || '')}` : ''}</h3>
+                </div>
+
+                <table class="weekly-grid">
+                    <thead>
+                        <tr>
+                            <th style="width:64px;">Saat</th>
+                            ${weekDates.map(wd => `<th class="${wd.full === todayStr ? 'col-today' : ''}">${wd.dayName}<br><small class="date-label">${wd.label}</small>${wd.full === todayStr ? '<span class="wk-today-tag">Bugün</span>' : ''}</th>`).join('')}
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${hours.map(h => `
+                            <tr>
+                                <td class="hour-cell">${h}</td>
+                                ${weekDates.map(wd => {
+                                    const list = cells.get(`${wd.full}|${h}`) || [];
+                                    const locked = isPastWeek || new Date(`${wd.full}T${h}`) < now;
+                                    return `<td class="grid-cell ${wd.full === todayStr ? 'col-today' : ''} ${locked ? 'cell-readonly' : ''}" data-date="${wd.full}" data-time="${h}">
+                                        <div class="cell-inner">${list.map(chip).join('')}${locked ? '' : '<span class="wk-add" aria-hidden="true">＋</span>'}</div>
+                                    </td>`;
+                                }).join('')}
+                            </tr>`).join('')}
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td class="hour-cell">Etüt</td>
+                            ${perDay.map((n, i) => `<td class="wk-foot ${weekDates[i].full === todayStr ? 'col-today' : ''}">${n ? `<b>${n}</b> etüt` : '—'}</td>`).join('')}
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            <style>
+                .wk-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 1rem; }
+                .wk-nav, .wk-filters, .wk-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+                .wk-range { display: flex; flex-direction: column; align-items: center; min-width: 170px; line-height: 1.2; }
+                .wk-range strong { font-size: 1rem; color: var(--label); }
+                .wk-range small { font-size: .72rem; color: var(--label-2); }
+                .btn-week { background: var(--fill); border: none; color: var(--label); width: 32px; height: 32px; border-radius: 50%; cursor: pointer; font-size: 1.2rem; line-height: 1; }
+                .btn-week:hover { background: var(--fill-strong, var(--separator)); }
+                .wk-btn { background: var(--fill); color: var(--label); border: none; border-radius: 999px; padding: 7px 14px; font: inherit; font-size: .83rem; font-weight: 600; cursor: pointer; transition: filter .2s, transform .1s; }
+                .wk-btn:hover { filter: brightness(.96); } .wk-btn:active { transform: scale(.97); }
+                .wk-btn-primary { background: var(--accent); color: #fff; }
+                .wk-select { background: var(--fill); color: var(--label); border: 1px solid transparent; border-radius: 10px; padding: 7px 10px; font: inherit; font-size: .83rem; max-width: 200px; }
+                .wk-select:focus { outline: none; border-color: var(--accent); }
+                .wk-check { display: inline-flex; align-items: center; gap: 6px; font-size: .83rem; color: var(--label-2); cursor: pointer; }
+                .wk-check input { accent-color: var(--accent); }
+
+                .wk-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 1rem; }
+                .wk-kpi { --tone: var(--label); background: var(--surface); border: 1px solid var(--separator-soft); border-radius: 14px; padding: 10px 14px; box-shadow: var(--shadow-sm); }
+                .wk-kpi span { display: block; font-size: 1.45rem; font-weight: 700; color: var(--tone); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+                .wk-kpi .wk-kpi-text { font-size: 1.05rem; text-transform: capitalize; padding: 5px 0 3px; }
+                .wk-kpi label { font-size: .74rem; color: var(--label-2); }
+                .wk-meter { height: 4px; border-radius: 4px; background: var(--fill); margin-top: 6px; overflow: hidden; }
+                .wk-meter i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+
+                .wk-legend { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; font-size: .78rem; color: var(--label-2); margin-bottom: .75rem; }
+                .wk-legend span { display: inline-flex; align-items: center; gap: 6px; }
+                .wk-dot { width: 10px; height: 10px; border-radius: 3px; background: var(--tone); display: inline-block; }
+                .wk-hint { margin-left: auto; color: var(--label-3); }
+
+                .weekly-grid-container { overflow-x: auto; background: var(--surface); border-radius: 16px; border: 1px solid var(--separator-soft); box-shadow: var(--shadow-sm); }
+                .weekly-grid { width: 100%; border-collapse: collapse; min-width: 960px; table-layout: fixed; }
+                .weekly-grid th, .weekly-grid td { border: 1px solid var(--separator-soft); text-align: center; word-wrap: break-word; overflow-wrap: break-word; }
+                .weekly-grid th { padding: 10px 6px; background: var(--fill); color: var(--label); font-size: 0.82rem; font-weight: 600; text-transform: capitalize; position: sticky; top: 0; z-index: 1; }
+                .weekly-grid th.col-today { color: var(--accent); }
+                .wk-today-tag { display: inline-block; margin-left: 6px; font-size: .62rem; font-weight: 700; color: #fff; background: var(--accent); border-radius: 999px; padding: 1px 7px; vertical-align: middle; text-transform: none; }
+                .date-label { color: var(--label-2); font-weight: 500; }
+                .hour-cell { background: var(--fill); color: var(--label-2); font-weight: 600; font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+                .grid-cell { height: 76px; vertical-align: top; cursor: pointer; transition: background .15s; padding: 4px !important; }
+                .grid-cell.col-today, .wk-foot.col-today { background: color-mix(in srgb, var(--accent) 5%, transparent); }
+                .grid-cell:hover:not(.cell-readonly) { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+                .cell-readonly { cursor: default; background: color-mix(in srgb, var(--label) 2%, transparent); }
+                .cell-inner { display: flex; flex-direction: column; gap: 4px; min-height: 100%; }
+                .wk-add { margin: auto; color: var(--accent); font-size: 1.1rem; opacity: 0; transition: opacity .15s; }
+                .grid-cell:hover .wk-add { opacity: .7; }
+                .wk-foot { font-size: .75rem; color: var(--label-2); padding: 8px 4px; background: var(--fill); }
+                .wk-foot b { color: var(--label); }
+
+                .wk-chip { --tone: var(--accent); display: flex; flex-direction: column; gap: 1px; width: 100%; text-align: left; border: none; border-radius: 8px; padding: 5px 7px; font: inherit; font-size: .72rem; line-height: 1.25; color: var(--label); cursor: pointer; background: color-mix(in srgb, var(--tone) 13%, transparent); box-shadow: inset 3px 0 0 var(--tone); transition: transform .12s, filter .15s; }
+                .wk-chip:hover { filter: brightness(1.04); transform: translateY(-1px); }
+                .wk-chip:focus-visible { outline: 2px solid var(--tone); outline-offset: 1px; }
+                .wk-chip-top { display: flex; justify-content: space-between; gap: 4px; }
+                .wk-chip-top b { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+                .wk-chip-top small { color: var(--label-2); font-variant-numeric: tabular-nums; }
+                .wk-chip-sub { color: var(--label-2); font-size: .66rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+                .wk-approved { --tone: var(--green); }
+                .wk-pending { --tone: var(--orange); }
+                .wk-available { --tone: var(--accent); background: color-mix(in srgb, var(--accent) 6%, transparent); }
+                .wk-available b { color: var(--accent); font-weight: 600; }
+                .wk-rejected { --tone: var(--red); opacity: .75; }
+                .wk-rejected b { text-decoration: line-through; }
+
+                @media (max-width: 860px) { .wk-hint { margin-left: 0; width: 100%; } .wk-range { min-width: 140px; } }
 
                 /* PRINT STYLES */
                 @media print {
                     @page { size: landscape; margin: 1cm; }
                     body { background: white !important; color: black !important; }
-                    .sidebar, .navbar, .no-print, .admin-header, .admin-tabs, .week-picker, #print-weekly { display: none !important; }
-                    .admin-layout, .page-content, .admin-card { padding: 0 !important; margin: 0 !important; background: white !important; border: none !important; box-shadow: none !important; width: 100% !important; max-width: none !important; }
+                    .sidebar, .topbar, .announce, .navbar, .no-print, .admin-header, .admin-tabs { display: none !important; }
+                    .admin-layout, .page-content, .layout-main { padding: 0 !important; margin: 0 !important; background: white !important; border: none !important; box-shadow: none !important; width: 100% !important; max-width: none !important; }
                     .print-only-header { display: block !important; }
-                    .weekly-grid-container { overflow: visible !important; width: 100% !important; }
+                    .weekly-grid-container { overflow: visible !important; width: 100% !important; border: none !important; box-shadow: none !important; }
                     .weekly-grid { min-width: 100% !important; border: 2px solid black !important; }
-                    .weekly-grid th { background: #f0f0f0 !important; color: black !important; border: 1px solid black !important; font-weight: bold; }
-                    .weekly-grid td { border: 1px solid black !important; color: black !important; background: white !important; height: auto !important; min-height: 80px; padding: 5px !important; }
+                    .weekly-grid th { position: static; background: #f0f0f0 !important; color: black !important; border: 1px solid black !important; font-weight: bold; }
+                    .weekly-grid td { border: 1px solid black !important; color: black !important; background: white !important; height: auto !important; padding: 3px !important; }
                     .hour-cell { background: #f9f9f9 !important; color: black !important; font-weight: bold; }
-                    .student-name { color: black !important; border-bottom: 1px solid #ccc !important; }
-                    .teacher-name, .branch-name, .date-label { color: #333 !important; }
-                    .cell-approved, .cell-pending, .cell-available { background: white !important; border-left: 1px solid black !important; }
-                    .available-label { color: #999 !important; }
+                    .wk-today-tag, .wk-add { display: none !important; }
+                    .wk-chip { background: white !important; color: black !important; box-shadow: none !important; border: 1px solid #555 !important; border-radius: 4px; opacity: 1 !important; }
+                    .wk-chip-sub, .wk-chip-top small, .date-label { color: #333 !important; }
+                    .wk-available, .wk-rejected { display: none !important; }
                 }
             </style>
         `;
+    },
+
+    // Haftalık takvimde bir etüde tıklanınca açılan işlem paneli
+    openSlotSheet: (id) => {
+        const slot = AppointmentService.getAll().find(a => a.id === id);
+        if (!slot) { Toast.show('Slot bulunamadı.', 'error'); return; }
+
+        const statusText = { approved: 'Onaylı', pending: 'Onay bekliyor', available: 'Müsait', rejected: 'Reddedildi' };
+        const tone = { approved: 'var(--green)', pending: 'var(--orange)', available: 'var(--accent)', rejected: 'var(--red)' }[slot.status] || 'var(--accent)';
+        const isPast = new Date(`${slot.date}T${slot.time}`) < new Date();
+        const actions = {
+            pending: [['approve', '✓ Onayla', 'var(--green)'], ['reject', '✕ Reddet', 'var(--red)']],
+            approved: [['cancel', 'Etüdü iptal et', 'var(--orange)']],
+            rejected: [['reset', 'Yeniden müsait yap', 'var(--accent)']],
+            available: isPast ? [] : [['delete', 'Slotu sil', 'var(--red)']]
+        }[slot.status] || [];
+
+        let usage = '';
+        if (slot.studentId) {
+            const limit = PrefsService.getSystem().haftalikEtutLimiti;
+            const used = AppointmentService.countStudentWeek(slot.studentId, slot.date);
+            usage = `<div class="wk-sheet-row"><span>Bu haftaki etüt hakkı</span><b>${used}${limit > 0 ? ` / ${limit}` : ''}</b></div>`;
+        }
+        const dateText = new Date(`${slot.date}T12:00`).toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' });
+
+        const el = document.createElement('div');
+        el.className = 'wk-sheet-wrap';
+        el.innerHTML = `
+            <style>
+                .wk-sheet-wrap { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity .25s; }
+                .wk-sheet-wrap.visible { opacity: 1; }
+                .wk-sheet-scrim { position: absolute; inset: 0; background: var(--scrim); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+                .wk-sheet { position: relative; width: min(380px, 92vw); background: var(--glass-strong); backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%); border: 1px solid var(--glass-stroke); border-radius: 22px; padding: 1.4rem; box-shadow: var(--shadow-lg); transform: scale(.95); transition: transform .35s cubic-bezier(.34,1.56,.64,1); }
+                .wk-sheet-wrap.visible .wk-sheet { transform: scale(1); }
+                .wk-sheet h3 { margin: 0 0 2px; font-size: 1.15rem; color: var(--label); }
+                .wk-sheet-status { display: inline-block; font-size: .72rem; font-weight: 700; padding: 2px 10px; border-radius: 999px; color: ${tone}; background: color-mix(in srgb, ${tone} 15%, transparent); margin-bottom: 12px; }
+                .wk-sheet-row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--separator-soft); font-size: .86rem; color: var(--label-2); }
+                .wk-sheet-row b { color: var(--label); text-align: right; }
+                .wk-sheet-actions { display: grid; gap: 8px; margin-top: 1rem; }
+                .wk-sheet-actions button { border: none; border-radius: 12px; padding: 11px; font: inherit; font-weight: 600; font-size: .9rem; cursor: pointer; color: #fff; }
+                .wk-sheet-actions .wk-sheet-close { background: var(--fill); color: var(--label); }
+            </style>
+            <div class="wk-sheet-scrim"></div>
+            <div class="wk-sheet" role="dialog" aria-modal="true" aria-label="Etüt ayrıntısı">
+                <h3>${esc(slot.studentName || 'Boş slot')}</h3>
+                <span class="wk-sheet-status">${statusText[slot.status] || slot.status}</span>
+                <div class="wk-sheet-row"><span>Tarih</span><b>${dateText} · ${esc(slot.time)}</b></div>
+                <div class="wk-sheet-row"><span>Öğretmen</span><b>${esc(slot.teacherName || '-')}</b></div>
+                <div class="wk-sheet-row"><span>Branş</span><b>${esc(slot.teacherBranch || 'Genel')}</b></div>
+                ${slot.requestTimestamp ? `<div class="wk-sheet-row"><span>Talep zamanı</span><b>${new Date(slot.requestTimestamp).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</b></div>` : ''}
+                ${usage}
+                <div class="wk-sheet-actions">
+                    ${actions.map(([key, label, color]) => `<button data-act="${key}" style="background:${color}">${label}</button>`).join('')}
+                    <button class="wk-sheet-close" data-act="close">Kapat</button>
+                </div>
+            </div>`;
+        document.body.appendChild(el);
+        requestAnimationFrame(() => el.classList.add('visible'));
+
+        const close = () => {
+            document.removeEventListener('keydown', onKey);
+            el.classList.remove('visible');
+            setTimeout(() => el.remove(), 250);
+        };
+        const onKey = (e) => { if (e.key === 'Escape') close(); };
+        document.addEventListener('keydown', onKey);
+        el.querySelector('.wk-sheet-scrim').addEventListener('click', close);
+
+        const run = {
+            approve: () => AppointmentService.processRequest(id, 'approve'),
+            reject: () => AppointmentService.processRequest(id, 'reject'),
+            cancel: () => AppointmentService.cancelAppointment(id),
+            reset: () => AppointmentService.resetSlot(id),
+            delete: () => AppointmentService.deleteSlot(id)
+        };
+        el.querySelectorAll('[data-act]').forEach(btn => btn.addEventListener('click', () => {
+            const act = btn.dataset.act;
+            if (act === 'close') return close();
+            if (act === 'cancel' && !confirm('Onaylı etüt iptal edilip slot boşa çıkarılsın mı?')) return;
+            const res = run[act]();
+            Toast.show(res.message, res.success ? (act === 'reject' || act === 'delete' ? 'info' : 'success') : 'error');
+            if (res.success) { close(); AdminDashboard.refresh(); }
+        }));
+        el.querySelector('[data-act]')?.focus();
+    },
+
+    // Görünen haftanın slotlarını (filtreye göre) bir sonraki haftaya müsait olarak kopyalar
+    copyWeekToNext: () => {
+        const start = selectedWeekStart ? new Date(selectedWeekStart) : AppointmentService.getStartOfWeek(new Date());
+        const dates = new Set(Array.from({ length: 7 }, (_, i) => { const d = new Date(start); d.setDate(start.getDate() + i); return ymd(d); }));
+        const source = AppointmentService.getAll().filter(a => dates.has(a.date) &&
+            (weeklyBranch === 'Tümü' || (a.teacherBranch || 'Genel') === weeklyBranch) &&
+            (weeklyTeacher === 'Tümü' || a.teacherId === weeklyTeacher));
+        if (!source.length) { Toast.show('Bu haftada kopyalanacak slot yok.', 'info'); return; }
+        if (!confirm(`${source.length} slot bir sonraki haftaya "müsait" olarak kopyalansın mı? (Öğrenci bilgileri kopyalanmaz.)`)) return;
+
+        let added = 0, skipped = 0;
+        source.forEach(a => {
+            const d = new Date(`${a.date}T12:00`);
+            d.setDate(d.getDate() + 7);
+            const res = AppointmentService.addSlot(a.teacherId, a.teacherName, ymd(d), a.time, a.teacherBranch || 'Genel');
+            res.success ? added++ : skipped++;
+        });
+        Toast.show(`${added} slot kopyalandı${skipped ? `, ${skipped} tanesi zaten vardı` : ''}.`, added ? 'success' : 'info');
+        const next = new Date(start); next.setDate(start.getDate() + 7);
+        selectedWeekStart = next.toISOString();
+        AdminDashboard.refresh();
     },
 
     renderSubTab: (tab, stats) => {
@@ -561,7 +773,7 @@ export const AdminDashboard = {
         for (let i = 0; i < 7; i++) {
             const d = new Date(weekStart);
             d.setDate(weekStart.getDate() + i);
-            weekDays.push(d.toISOString().split('T')[0]);
+            weekDays.push(ymd(d));
         }
         const dayNames = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
         const thisWeekSlots = teacherSlots.filter(s => weekDays.includes(s.date));
@@ -862,20 +1074,21 @@ export const AdminDashboard = {
             AdminDashboard.refresh();
         });
 
-        // Grid Hücre Tıklama
-        document.querySelectorAll('.grid-cell:not(.cell-readonly)').forEach(cell => {
-            cell.addEventListener('click', () => {
-                const id = cell.getAttribute('data-id');
-                const date = cell.getAttribute('data-date');
-                const time = cell.getAttribute('data-time');
+        // Haftalık takvim: bugüne dön, filtreler, kopyalama
+        document.getElementById('week-today')?.addEventListener('click', () => { selectedWeekStart = null; AdminDashboard.refresh(); });
+        document.getElementById('wk-branch')?.addEventListener('change', (e) => { weeklyBranch = e.target.value; AdminDashboard.refresh(); });
+        document.getElementById('wk-teacher')?.addEventListener('change', (e) => { weeklyTeacher = e.target.value; AdminDashboard.refresh(); });
+        document.getElementById('wk-show-available')?.addEventListener('change', (e) => { weeklyShowAvailable = e.target.checked; AdminDashboard.refresh(); });
+        document.getElementById('wk-copy-next')?.addEventListener('click', () => AdminDashboard.copyWeekToNext());
 
-                if (id) {
-                    Toast.show(`Slot ID: ${id} seçildi. Düzenlemek için Takvim Yönetimine gidiniz.`, 'info');
-                } else {
-                    AdminDashboard.openQuickSlotModal(date, time);
-                }
-            });
+        // Etüde tıkla → işlem paneli; boş hücreye tıkla → hızlı slot aç
+        document.querySelectorAll('.weekly-grid .wk-chip').forEach(chip => {
+            chip.addEventListener('click', (e) => { e.stopPropagation(); AdminDashboard.openSlotSheet(chip.dataset.slot); });
         });
+        document.querySelectorAll('.weekly-grid .grid-cell:not(.cell-readonly)').forEach(cell => {
+            cell.addEventListener('click', () => AdminDashboard.openQuickSlotModal(cell.dataset.date, cell.dataset.time));
+        });
+
     },
 
     openQuickSlotModal: async (date, time) => {
