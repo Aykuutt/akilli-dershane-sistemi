@@ -980,7 +980,7 @@ export const AdminDashboard = {
         });
         document.getElementById('demo-clear')?.addEventListener('click', () => {
             if (!confirm('Demo kayıtları silinsin mi? Gerçek kayıtlar etkilenmez.')) return;
-            DemoDataService.clear();
+            DemoDataService.clearByUser();
             document.querySelector('.layout')?.remove();
             navigate('/admin-dashboard');
             activeSubTab = 'settings';

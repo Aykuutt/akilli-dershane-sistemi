@@ -1,5 +1,6 @@
 import { App } from './app.js';
 import { PrefsService } from './services/PrefsService.js';
+import { DemoDataService } from './services/DemoDataService.js';
 
 function migrateStorage() {
     const DB_KEY = 'appointments_db';
@@ -57,6 +58,7 @@ function getInitialRoute() {
 document.addEventListener('DOMContentLoaded', () => {
     PrefsService.applySavedTheme();
     try { migrateStorage(); } catch (e) { console.warn('[index] migrateStorage hatası:', e); }
+    try { DemoDataService.autoSeedFor(JSON.parse(localStorage.getItem('user'))?.email); } catch (e) { console.warn('[index] demo verisi yüklenemedi:', e); }
 
     const rootElement = document.getElementById('app-container');
     if (!rootElement) { console.error("'app-container' bulunamadı!"); return; }

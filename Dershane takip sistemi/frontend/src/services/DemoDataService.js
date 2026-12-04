@@ -12,6 +12,8 @@ import { PrefsService } from './PrefsService.js';
  */
 const PREFIX = 'demo_';
 const FLAG_KEY = 'demo_data_info';
+const CLEARED_KEY = 'demo_data_cleared'; // yönetici temizlediyse otomatik yükleme yapılmaz
+const DEMO_ADMIN = 'admin@dershane.com';
 
 export const DEMO_TEACHERS = [
     { email: 'ogretmen@dershane.com', name: 'Demo Öğretmen', branch: 'Matematik', days: [1, 3, 5], hours: ['15:00', '16:00', '17:00'] },
@@ -68,6 +70,19 @@ export class DemoDataService {
         return !!localStorage.getItem(FLAG_KEY);
     }
 
+    static isDemoAccount(email) {
+        const e = String(email || '').toLowerCase();
+        return e === DEMO_ADMIN || DEMO_TEACHERS.some(t => t.email === e) || DEMO_STUDENTS.some(s => s.email === e);
+    }
+
+    // Veriler tarayıcıda (localStorage) tutulduğu için her tarayıcı ayrı başlar.
+    // Demo hesabıyla girilen bir tarayıcıda demo verisi yoksa otomatik yükle.
+    static autoSeedFor(email) {
+        if (!this.isDemoAccount(email) || this.isLoaded() || localStorage.getItem(CLEARED_KEY)) return false;
+        this.seed();
+        return true;
+    }
+
     static clear() {
         const strip = (key) => {
             try {
@@ -89,8 +104,15 @@ export class DemoDataService {
         localStorage.removeItem(FLAG_KEY);
     }
 
+    // Yönetici "Temizle"ye bastığında: sil ve otomatik yüklemeyi kapat
+    static clearByUser() {
+        this.clear();
+        localStorage.setItem(CLEARED_KEY, '1');
+    }
+
     static seed() {
         this.clear();
+        localStorage.removeItem(CLEARED_KEY);
         const rand = rng(20261204);
         const pick = (arr) => arr[Math.floor(rand() * arr.length)];
         const now = new Date();

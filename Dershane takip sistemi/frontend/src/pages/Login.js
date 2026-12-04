@@ -1,4 +1,5 @@
 import { navigate } from '../app.js';
+import { DemoDataService } from '../services/DemoDataService.js';
 
 export const Login = {
     render: () => `
@@ -99,6 +100,8 @@ export const Login = {
                     // Token ve kullanıcı bilgisini kaydet
                     localStorage.setItem('token', data.token);
                     localStorage.setItem('user', JSON.stringify(data.kullanici));
+                    // Demo hesabıyla giriş: bu tarayıcıda demo verisi yoksa yükle
+                    try { DemoDataService.autoSeedFor(data.kullanici?.email); } catch (e) { console.warn('Demo verisi yüklenemedi:', e); }
 
                     setTimeout(() => {
                         const rol = data.kullanici.rol;
