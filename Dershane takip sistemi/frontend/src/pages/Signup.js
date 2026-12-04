@@ -83,22 +83,35 @@ export const Signup = {
                     <!-- ŞİFRE -->
                     <div class="auth-field">
                         <label class="auth-label" for="signup-sifre">Şifre</label>
+                        <div class="pw-toggle-wrap">
                         <input type="password" id="signup-sifre" class="auth-input" placeholder="En az 6 karakter" required>
+                        <button type="button" class="pw-toggle" data-target="signup-sifre" aria-label="Şifreyi göster">Göster</button>
+                        </div>
                     </div>
 
                     <div id="signup-message" class="auth-message"></div>
                     <button type="submit" class="auth-btn" id="auth-submit-btn">Kayıt Ol</button>
                 </form>
 
-                <p style="text-align:center;margin-top:16px;color:#888;font-size:14px;">
+                <p class="auth-switch">
                     Zaten hesabın var mı?
-                    <a href="#" id="go-login-link" style="color:#4f46e5;font-weight:600;text-decoration:none;">Giriş Yap</a>
+                    <a href="#" id="go-login-link">Giriş Yap</a>
                 </p>
             </div>
         </div>
     `,
 
     attachEvents: () => {
+        document.querySelectorAll(".pw-toggle").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const input = document.getElementById(btn.dataset.target);
+                const show = input.type === "password";
+                input.type = show ? "text" : "password";
+                btn.textContent = show ? "Gizle" : "Göster";
+                btn.setAttribute("aria-label", show ? "Şifreyi gizle" : "Şifreyi göster");
+            });
+        });
+
         const form = document.getElementById('signup-form');
         const msgDiv = document.getElementById('signup-message');
         const roleSelect = document.getElementById('signup-role');

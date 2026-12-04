@@ -6,7 +6,7 @@ export const TeacherSchedule = {
         <div class="dashboard-container">
             <header class="admin-header" style="margin-bottom: 2rem;">
                 <h1 style="display:flex; align-items:center; gap:8px;">📅 Ders Programım</h1>
-                <p style="color: #94a3b8;">Yönetici tarafından adınıza tanımlanan sabit haftalık ders programı</p>
+                <p style="color: var(--label-2);">Yönetici tarafından adınıza tanımlanan sabit haftalık ders programı</p>
             </header>
 
             <div class="panel-card page-fade-in" style="background: transparent; border: none; padding: 0;">
@@ -17,18 +17,18 @@ export const TeacherSchedule = {
         </div>
 
         <style>
-            .schedule-matrix { width: 100%; border-collapse: collapse; background: #1e293b; border-radius: 12px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
-            .schedule-matrix th, .schedule-matrix td { border: 1px solid #334155; text-align: center; }
-            .schedule-matrix th { background: #111827; color: #94a3b8; font-size: 0.85rem; padding: 12px 6px; }
+            .schedule-matrix { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 12px; overflow: hidden; box-shadow: var(--shadow-sm); }
+            .schedule-matrix th, .schedule-matrix td { border: 1px solid var(--separator); text-align: center; }
+            .schedule-matrix th { background: var(--fill); color: var(--label-2); font-size: 0.85rem; padding: 12px 6px; }
             .schedule-matrix td { height: 75px; position: relative; padding: 4px; min-width: 90px; }
             
-            .day-header { font-weight: 800; color: #f8fafc !important; font-size: 0.9rem; background: #111827; }
+            .day-header { font-weight: 800; color: var(--label) !important; font-size: 0.9rem; background: var(--fill); }
             
-            .matrix-cell-empty { display: flex; align-items: center; justify-content: center; height: 100%; color: #334155; font-size: 0.8rem; }
+            .matrix-cell-empty { display: flex; align-items: center; justify-content: center; height: 100%; color: var(--separator); font-size: 0.8rem; }
             
-            .matrix-cell-filled { background: rgba(56, 189, 248, 0.15); border-left: 4px solid #38bdf8; height: 100%; border-radius: 4px; padding: 6px; display: flex; flex-direction: column; justify-content: center; align-items: center; }
-            .matrix-class-name { font-weight: 800; color: #f8fafc; font-size: 0.9rem; margin-bottom: 2px; }
-            .matrix-class-subj { color: #38bdf8; font-size: 0.75rem; font-weight: 600; }
+            .matrix-cell-filled { background: color-mix(in srgb, var(--accent) 15%, transparent); border-left: 4px solid var(--accent); height: 100%; border-radius: 4px; padding: 6px; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+            .matrix-class-name { font-weight: 800; color: var(--label); font-size: 0.9rem; margin-bottom: 2px; }
+            .matrix-class-subj { color: var(--accent); font-size: 0.75rem; font-weight: 600; }
         </style>
     `,
 
@@ -46,9 +46,9 @@ export const TeacherSchedule = {
         if (container) {
             if (schedules.length === 0) {
                 container.innerHTML = `
-                    <div style="text-align:center; padding:5rem; color:#64748b; background:#1e293b; border-radius:12px; border:2px dashed #334155;">
+                    <div style="text-align:center; padding:5rem; color:var(--label-3); background:var(--surface); border-radius:12px; border:2px dashed var(--separator);">
                         <div style="font-size:4rem; margin-bottom:1rem;">📭</div>
-                        <h3 style="color:#94a3b8; margin:0 0 0.5rem;">Programınız Boş</h3>
+                        <h3 style="color:var(--label-2); margin:0 0 0.5rem;">Programınız Boş</h3>
                         Yöneticiniz henüz sizin adınıza ders tanımlamamış.
                     </div>`;
                 return;
@@ -62,7 +62,7 @@ export const TeacherSchedule = {
                     <table class="schedule-matrix">
                         <thead>
                             <tr>
-                                <th style="width: 120px; background:#0f172a; border-color:#1e293b;"></th>
+                                <th style="width: 120px; background:var(--bg); border-color:var(--surface);"></th>
                                 ${hours.map(h => `<th>${h}</th>`).join('')}
                             </tr>
                         </thead>

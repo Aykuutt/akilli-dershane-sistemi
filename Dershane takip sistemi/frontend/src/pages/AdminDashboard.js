@@ -27,7 +27,7 @@ export const AdminDashboard = {
                 </style>
                 <div class="admin-header">
                     <h1>Haftalık Planlama ve Takip</h1>
-                    <p style="color: #94a3b8;">Tüm dershanenin haftalık trafik ve randevu matrisi</p>
+                    <p style="color: var(--label-2);">Tüm dershanenin haftalık trafik ve randevu matrisi</p>
                 </div>
                 ${AdminDashboard.renderWeeklyGrid()}
             </div>`;
@@ -36,41 +36,41 @@ export const AdminDashboard = {
         return `
             <div class="admin-layout">
                 <style>
-                    .admin-layout { background: #0f172a; min-height: 100vh; color: #f8fafc; padding: 2rem; font-family: 'Inter', sans-serif; }
-                    .admin-header { margin-bottom: 2rem; border-bottom: 1px solid #1e293b; padding-bottom: 1rem; }
-                    .admin-header h1 { font-size: 1.8rem; color: #38bdf8; margin-bottom: 0.5rem; }
-                    .admin-tabs { display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 2rem; }
-                    .admin-tab { padding: 0.75rem 1.5rem; background: #1e293b; border: 1px solid #334155; border-radius: 8px; color: #94a3b8; cursor: pointer; transition: all 0.3s; font-weight: 600; font-size: 0.9rem; }
-                    .admin-tab:hover { background: #334155; color: #f8fafc; }
-                    .admin-tab.active { background: #38bdf8; color: #0f172a; border-color: #38bdf8; }
+                    .admin-layout { color: var(--label); }
+                    .admin-header { margin-bottom: 1.5rem; }
+                    .admin-header h1 { font-size: 1.9rem; font-weight: 700; letter-spacing: -0.025em; color: var(--label); margin-bottom: 0.25rem; }
+                    .admin-tabs { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; margin-bottom: 1.75rem; background: var(--fill); border-radius: 12px; }
+                    .admin-tab { padding: 0.5rem 1.1rem; background: transparent; border: none; border-radius: 9px; color: var(--label-2); cursor: pointer; transition: background .2s, color .2s, box-shadow .2s; font-weight: 500; font-size: 0.88rem; user-select: none; }
+                    .admin-tab:hover { color: var(--label); }
+                    .admin-tab.active { background: var(--segment); color: var(--label); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 0 0 .5px rgba(0,0,0,.04); }
                     
-                    .admin-card { background: #1e293b; border-radius: 12px; padding: 1.5rem; border: 1px solid #334155; margin-bottom: 1.5rem; }
-                    .admin-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
-                    .stat-item { background: #111827; padding: 1.5rem; border-radius: 12px; border-left: 4px solid #38bdf8; }
-                    .stat-val { font-size: 2rem; font-weight: 800; color: #f8fafc; }
-                    .stat-lab { font-size: 0.85rem; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; }
+                    .admin-card { background: var(--surface); border-radius: 18px; padding: 1.5rem; border: 1px solid var(--separator-soft); box-shadow: var(--shadow-sm); margin-bottom: 1.25rem; }
+                    .admin-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+                    .stat-item { background: var(--surface); padding: 1.25rem 1.4rem; border-radius: 18px; border: 1px solid var(--separator-soft); box-shadow: var(--shadow-sm); }
+                    .stat-val { font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; color: var(--label); font-variant-numeric: tabular-nums; }
+                    .stat-lab { font-size: 0.82rem; color: var(--label-2); font-weight: 500; margin-top: 2px; }
 
                     .admin-table { width: 100%; border-collapse: collapse; margin-top: 1rem; }
-                    .admin-table th { text-align: left; padding: 12px; background: #334155; color: #f8fafc; font-size: 0.9rem; }
-                    .admin-table td { padding: 12px; border-bottom: 1px solid #334155; color: #cbd5e1; font-size: 0.9rem; }
-                    .admin-table tr:hover { background: rgba(56, 189, 248, 0.05); }
+                    .admin-table th { text-align: left; padding: 10px 12px; background: transparent; color: var(--label-2); font-size: 0.78rem; font-weight: 600; border-bottom: 1px solid var(--separator); }
+                    .admin-table td { padding: 12px; border-bottom: 1px solid var(--separator-soft); color: var(--label); font-size: 0.9rem; }
+                    .admin-table tbody tr:hover { background: var(--fill); }
 
-                    .btn-admin { padding: 8px 16px; border-radius: 6px; font-weight: 600; cursor: pointer; border: none; transition: 0.2s; font-size: 0.85rem; }
-                    .btn-approve { background: #10b981; color: white; }
-                    .btn-reject { background: #ef4444; color: white; margin-left: 8px; }
-                    .btn-add-slot { background: #38bdf8; color: #0f172a; width: 100%; margin-top: 1rem; }
-                    .btn-delete { background: none; color: #ef4444; border: 1px solid #ef4444; padding: 4px 8px; }
+                    .btn-admin { padding: 7px 16px; border-radius: 999px; font-weight: 600; cursor: pointer; border: none; transition: filter .2s, transform .1s; font-size: 0.85rem; } .btn-admin:hover { filter: brightness(1.08); } .btn-admin:active { transform: scale(.97); }
+                    .btn-approve { background: var(--green); color: white; }
+                    .btn-reject { background: var(--red); color: white; margin-left: 8px; }
+                    .btn-add-slot { background: var(--accent); color: #fff; width: 100%; margin-top: 1rem; }
+                    .btn-delete { background: color-mix(in srgb, var(--red) 12%, transparent); color: var(--red); border: none; padding: 5px 12px; }
 
                     .form-admin { display: grid; gap: 1rem; }
-                    .form-admin label { font-size: 0.85rem; color: #94a3b8; display: block; margin-bottom: 4px; }
-                    .input-admin { background: #0f172a; border: 1px solid #334155; color: white; padding: 10px; border-radius: 6px; width: 100%; }
+                    .form-admin label { font-size: 0.85rem; color: var(--label-2); display: block; margin-bottom: 4px; }
+                    .input-admin { background: var(--fill); border: 1px solid transparent; color: var(--label); padding: 10px 12px; border-radius: 10px; width: 100%; font-size: .9rem; } .input-admin:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 20%, transparent); }
                     
-                    .badge-pending { background: #f59e0b22; color: #fbbf24; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem; border: 1px solid #f59e0b44; }
+                    .badge-pending { background: color-mix(in srgb, var(--orange) 14%, transparent); color: var(--orange); padding: 3px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
                 </style>
 
                 <div class="admin-header">
                     <h1>Sistem Yönetimi</h1>
-                    <p style="color: #94a3b8;">Akademik Takvim ve Randevu Kontrol Merkezi</p>
+                    <p style="color: var(--label-2);">Akademik Takvim ve Randevu Kontrol Merkezi</p>
                 </div>
 
                 <div class="admin-tabs">
@@ -117,15 +117,15 @@ export const AdminDashboard = {
                         <h3 style="margin:0;">Haftalık Planlama ve Takip</h3>
                         <div class="week-picker">
                             <button id="prev-week" class="btn-week">&lsaquo;</button>
-                            <span id="current-week-label" style="min-width:200px; text-align:center; font-weight:600; color:#38bdf8;">
+                            <span id="current-week-label" style="min-width:200px; text-align:center; font-weight:600; color:var(--accent);">
                                 ${weekLabel}
                             </span>
                             <button id="next-week" class="btn-week">&rsaquo;</button>
                         </div>
                     </div>
                     <div style="display:flex; gap:10px; align-items:center;">
-                        ${isPastWeek ? '<span class="badge-pending" style="color:#94a3b8; border-color:#334155; margin-right:10px;">SALT OKUNUR (GEÇMİŞ)</span>' : ''}
-                        <button id="print-weekly" class="btn-admin" style="background:#10b981; display:flex; align-items:center; gap:5px;">
+                        ${isPastWeek ? '<span class="badge-pending" style="color:var(--label-2); border-color:var(--separator); margin-right:10px;">SALT OKUNUR (GEÇMİŞ)</span>' : ''}
+                        <button id="print-weekly" class="btn-admin" style="background:var(--green); display:flex; align-items:center; gap:5px;">
                             <span>🖨️</span> PDF / Yazdır
                         </button>
                     </div>
@@ -182,27 +182,27 @@ export const AdminDashboard = {
                 </div>
             </div>
             <style>
-                .btn-week { background:#1e293b; border:1px solid #334155; color:white; padding:4px 12px; border-radius:4px; cursor:pointer; }
-                .btn-week:hover { background:#334155; }
-                .weekly-grid-container { overflow-x: auto; background: #0f172a; border-radius: 8px; border: 1px solid #1e293b; }
+                .btn-week { background: var(--fill); border: none; color: var(--label); width: 30px; height: 30px; border-radius: 50%; cursor: pointer; font-size: 1.1rem; line-height: 1; }
+                .btn-week:hover { background: var(--separator); }
+                .weekly-grid-container { overflow-x: auto; background: var(--surface); border-radius: 14px; border: 1px solid var(--separator-soft); }
                 .weekly-grid { width: 100%; border-collapse: collapse; min-width: 900px; table-layout: fixed; }
-                .weekly-grid th, .weekly-grid td { border: 1px solid #1e293b; text-align: center; word-wrap: break-word; overflow-wrap: break-word; }
-                .weekly-grid th { padding: 10px; background: #1e293b; color: #f8fafc; font-size: 0.85rem; }
-                .date-label { color: #94a3b8; }
-                .hour-cell { background: #111827; color: #94a3b8; font-weight: 600; font-size: 0.8rem; }
+                .weekly-grid th, .weekly-grid td { border: 1px solid var(--separator-soft); text-align: center; word-wrap: break-word; overflow-wrap: break-word; }
+                .weekly-grid th { padding: 10px; background: var(--fill); color: var(--label); font-size: 0.82rem; font-weight: 600; }
+                .date-label { color: var(--label-2); }
+                .hour-cell { background: var(--fill); color: var(--label-2); font-weight: 600; font-size: 0.8rem; font-variant-numeric: tabular-nums; }
                 .grid-cell { height: 85px; vertical-align: top; cursor: pointer; transition: 0.2s; position: relative; }
-                .grid-cell:hover:not(.cell-readonly) { background: rgba(56, 189, 248, 0.1); }
+                .grid-cell:hover:not(.cell-readonly) { background: color-mix(in srgb, var(--accent) 10%, transparent); }
                 .cell-inner { font-size: 0.75rem; padding: 4px; height: 100%; display: flex; flex-direction: column; justify-content: center; line-height: 1.3; }
                 
                 .slot-details { display: flex; flex-direction: column; gap: 2px; }
-                .student-name { font-weight: 800; color: #f8fafc; font-size: 0.8rem; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 2px; }
-                .teacher-name { color: #94a3b8; font-size: 0.7rem; }
-                .branch-name { color: #38bdf8; font-weight: 600; font-size: 0.7rem; }
-                .available-label { color: #38bdf8; opacity: 0.6; font-weight: 600; letter-spacing: 1px; }
+                .student-name { font-weight: 700; color: var(--label); font-size: 0.8rem; padding-bottom: 2px; }
+                .teacher-name { color: var(--label-2); font-size: 0.7rem; }
+                .branch-name { color: var(--accent); font-weight: 600; font-size: 0.7rem; }
+                .available-label { color: var(--accent); opacity: 0.6; font-weight: 600; letter-spacing: 1px; }
 
-                .cell-approved { background: rgba(16, 185, 129, 0.1); border-left: 3px solid #10b981 !important; }
-                .cell-pending { background: rgba(245, 158, 11, 0.1); border-left: 3px solid #f59e0b !important; }
-                .cell-available { background: rgba(56, 189, 248, 0.05); }
+                .cell-approved { background: color-mix(in srgb, var(--green) 12%, transparent); box-shadow: inset 3px 0 0 var(--green); }
+                .cell-pending { background: color-mix(in srgb, var(--orange) 12%, transparent); box-shadow: inset 3px 0 0 var(--orange); }
+                .cell-available { background: color-mix(in srgb, var(--accent) 5%, transparent); }
                 .cell-readonly { cursor: default; }
 
                 /* PRINT STYLES */
@@ -263,7 +263,7 @@ export const AdminDashboard = {
                 return `
                     <div style="display: grid; grid-template-columns: 300px 1fr; gap: 2rem;">
                         <div class="admin-card">
-                            <h3 style="margin-bottom:1rem; color:#38bdf8;">Slot Tanımla</h3>
+                            <h3 style="margin-bottom:1rem; color:var(--accent);">Slot Tanımla</h3>
                             <form id="add-slot-form" class="form-admin">
                                 <div>
                                     <label>Öğretmen Seç</label>
@@ -295,7 +295,7 @@ export const AdminDashboard = {
                                 s.status === 'pending' ? 'BEKLİYOR' :
                                     s.status === 'approved' ? 'ONAYLI' : 'REDDEDİLDİ';
                             const statusClass = s.status === 'available' ? 'pill-free' : 'pill-booked';
-                            const resetBtn = s.status !== 'available' ? `<button class="btn-admin btn-reset" data-id="${s.id}" style="background:#64748b; margin-right:5px;">SIFIRLA</button>` : '';
+                            const resetBtn = s.status !== 'available' ? `<button class="btn-admin btn-reset" data-id="${s.id}" style="background:var(--label-3); margin-right:5px;">SIFIRLA</button>` : '';
 
                             return `
                                             <tr>
@@ -325,7 +325,7 @@ export const AdminDashboard = {
                         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
                             <h3 style="margin:0;">Onay Bekleyen Talepler</h3>
                             <div>
-                                <label style="font-size:0.8rem; color:#94a3b8; margin-right:8px;">Ders Filtresi:</label>
+                                <label style="font-size:0.8rem; color:var(--label-2); margin-right:8px;">Ders Filtresi:</label>
                                 <select id="request-branch-filter" class="input-admin" style="width:150px; display:inline-block; padding:5px;">
                                     ${branchList.map(b => `<option value="${b}" ${requestBranchFilter === b ? 'selected' : ''}>${b}</option>`).join('')}
                                 </select>
@@ -338,7 +338,7 @@ export const AdminDashboard = {
                         filteredRequests.map(r => `
                                     <tr>
                                         <td><strong>${r.studentName}</strong></td>
-                                        <td><span class="badge-pending" style="background:#10b98111; color:#10b981; border-color:#10b98122;">${r.teacherBranch || 'Genel'}</span></td>
+                                        <td><span class="badge-pending" style="background:color-mix(in srgb, var(--green) 7%, transparent); color:var(--green); border-color:color-mix(in srgb, var(--green) 13%, transparent);">${r.teacherBranch || 'Genel'}</span></td>
                                         <td>${r.teacherName}</td>
                                         <td>${r.date} ${r.time}</td>
                                         <td>
@@ -376,10 +376,10 @@ export const AdminDashboard = {
                             return `
                                       <tr>
                                           <td><code>${s.studentNo || '-'}</code></td>
-                                          <td style="color:#f8fafc; font-weight:600;">${s.name}</td>
-                                          <td><span class="badge-pending" style="background:#38bdf811; color:#38bdf8; border-color:#38bdf822;">${alan}</span></td>
+                                          <td style="color:var(--label); font-weight:600;">${s.name}</td>
+                                          <td><span class="badge-pending" style="background:color-mix(in srgb, var(--accent) 7%, transparent); color:var(--accent); border-color:color-mix(in srgb, var(--accent) 13%, transparent);">${alan}</span></td>
                                           <td>
-                                              <button class="btn-admin btn-view-student" data-id="${s.studentNo || s.email}" style="background:#334155; color:#f8fafc;">DETAY</button>
+                                              <button class="btn-admin btn-view-student" data-id="${s.studentNo || s.email}" style="background:var(--separator); color:var(--label);">DETAY</button>
                                           </td>
                                       </tr>`;
                         }).join('')
@@ -420,14 +420,14 @@ export const AdminDashboard = {
         const futureSlots = teacherSlots.filter(s => new Date(`${s.date}T${s.time}`) >= now && !weekDays.includes(s.date));
         const pastSlots = teacherSlots.filter(s => new Date(`${s.date}T${s.time}`) < now).reverse();
 
-        const statusColor = { available: '#38bdf8', pending: '#fbbf24', approved: '#10b981', rejected: '#ef4444' };
+        const statusColor = { available: 'var(--accent)', pending: 'var(--orange)', approved: 'var(--green)', rejected: 'var(--red)' };
         const statusLabel = { available: 'MÜSAİT', pending: 'BEKLİYOR', approved: 'ONAYLI', rejected: 'REDDEDİLDİ' };
 
         const renderSlot = (s) => `
-            <div style="display:flex; align-items:center; gap:12px; padding:12px; background:#111827; border-radius:8px; border-left:3px solid ${statusColor[s.status] || '#475569'}; margin-bottom:8px;">
+            <div style="display:flex; align-items:center; gap:12px; padding:12px; background:var(--fill); border-radius:8px; border-left:3px solid ${statusColor[s.status] || 'var(--label-3)'}; margin-bottom:8px;">
                 <div style="flex:1;">
-                    <div style="font-weight:700; color:#f8fafc; font-size:0.9rem;">${s.date} · ${s.time}</div>
-                    ${s.studentName ? `<div style="font-size:0.8rem; color:#94a3b8; margin-top:2px;">👤 ${s.studentName}</div>` : '<div style="font-size:0.8rem; color:#475569;">Öğrenci atanmamış</div>'}
+                    <div style="font-weight:700; color:var(--label); font-size:0.9rem;">${s.date} · ${s.time}</div>
+                    ${s.studentName ? `<div style="font-size:0.8rem; color:var(--label-2); margin-top:2px;">👤 ${s.studentName}</div>` : '<div style="font-size:0.8rem; color:var(--label-3);">Öğrenci atanmamış</div>'}
                 </div>
                 <span style="font-size:0.7rem; font-weight:700; padding:3px 8px; border-radius:4px; background:${statusColor[s.status]}22; color:${statusColor[s.status]}; border:1px solid ${statusColor[s.status]}44;">${statusLabel[s.status] || s.status}</span>
             </div>
@@ -436,25 +436,25 @@ export const AdminDashboard = {
         return `
         <div class="drawer-overlay" id="teacher-drawer-close-overlay"></div>
         <div class="admin-drawer" style="width:520px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; border-bottom:1px solid #334155; padding-bottom:1rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; border-bottom:1px solid var(--separator); padding-bottom:1rem;">
                 <div>
-                    <h2 style="color:#38bdf8; margin:0; font-size:1.2rem;">${teacherName}</h2>
-                    <div style="color:#64748b; font-size:0.85rem; margin-top:4px;">📚 ${branch} · ${teacher.email}</div>
+                    <h2 style="color:var(--accent); margin:0; font-size:1.2rem;">${teacherName}</h2>
+                    <div style="color:var(--label-3); font-size:0.85rem; margin-top:4px;">📚 ${branch} · ${teacher.email}</div>
                 </div>
-                <button id="close-teacher-drawer" style="background:none; border:none; color:#94a3b8; cursor:pointer; font-size:1.5rem;">&times;</button>
+                <button id="close-teacher-drawer" style="background:none; border:none; color:var(--label-2); cursor:pointer; font-size:1.5rem;">&times;</button>
             </div>
 
             <!-- Bu Haftaki Program -->
             <div style="margin-bottom:1.5rem;">
-                <h4 style="color:#38bdf8; margin:0 0 1rem; font-size:0.9rem; text-transform:uppercase; letter-spacing:0.05em;">📅 Bu Haftaki Program</h4>
+                <h4 style="color:var(--accent); margin:0 0 1rem; font-size:0.9rem; text-transform:uppercase; letter-spacing:0.05em;">📅 Bu Haftaki Program</h4>
                 <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-bottom:1rem;">
                     ${weekDays.map((date, idx) => {
                         const daySlots = thisWeekSlots.filter(s => s.date === date);
                         return `
-                            <div style="background:#111827; border-radius:8px; padding:10px; border:1px solid #1e293b;">
-                                <div style="font-size:0.75rem; font-weight:700; color:#64748b; margin-bottom:6px; text-transform:uppercase;">${dayNames[idx]}</div>
+                            <div style="background:var(--fill); border-radius:8px; padding:10px; border:1px solid var(--surface);">
+                                <div style="font-size:0.75rem; font-weight:700; color:var(--label-3); margin-bottom:6px; text-transform:uppercase;">${dayNames[idx]}</div>
                                 ${daySlots.length === 0
-                                    ? '<div style="font-size:0.8rem; color:#334155;">Ders yok</div>'
+                                    ? '<div style="font-size:0.8rem; color:var(--separator);">Ders yok</div>'
                                     : daySlots.map(s => `
                                         <div style="font-size:0.8rem; padding:4px 6px; border-radius:4px; margin-bottom:4px; background:${statusColor[s.status]}15; color:${statusColor[s.status]}; font-weight:600;">
                                             ${s.time} ${s.studentName ? '- ' + s.studentName.split(' ')[0] : ''}
@@ -469,21 +469,21 @@ export const AdminDashboard = {
 
             <!-- Gelecek Dersler -->
             ${futureSlots.length > 0 ? `
-                <h4 style="color:#f8fafc; margin:0 0 0.75rem; font-size:0.9rem; text-transform:uppercase; letter-spacing:0.05em;">⏭️ Yaklaşan Dersler</h4>
+                <h4 style="color:var(--label); margin:0 0 0.75rem; font-size:0.9rem; text-transform:uppercase; letter-spacing:0.05em;">⏭️ Yaklaşan Dersler</h4>
                 <div style="max-height:200px; overflow-y:auto;">${futureSlots.slice(0,5).map(renderSlot).join('')}</div>
             ` : ''}
 
             <!-- Geçmiş Dersler -->
             ${pastSlots.length > 0 ? `
-                <h4 style="color:#64748b; margin:1rem 0 0.75rem; font-size:0.9rem; text-transform:uppercase; letter-spacing:0.05em;">⏳ Geçmiş Dersler</h4>
+                <h4 style="color:var(--label-3); margin:1rem 0 0.75rem; font-size:0.9rem; text-transform:uppercase; letter-spacing:0.05em;">⏳ Geçmiş Dersler</h4>
                 <div style="max-height:160px; overflow-y:auto; opacity:0.65;">${pastSlots.slice(0,5).map(renderSlot).join('')}</div>
             ` : ''}
 
-            ${teacherSlots.length === 0 ? '<div style="text-align:center; padding:2rem; color:#475569;">Bu öğretmene henüz slot atanmamış.</div>' : ''}
+            ${teacherSlots.length === 0 ? '<div style="text-align:center; padding:2rem; color:var(--label-3);">Bu öğretmene henüz slot atanmamış.</div>' : ''}
         </div>
         <style>
-            .drawer-overlay { position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.7); z-index:998; backdrop-filter:blur(4px); }
-            .admin-drawer { position:fixed; top:0; right:0; width:520px; height:100vh; background:#0f172a; border-left:1px solid #334155; padding:2rem; z-index:999; overflow-y:auto; box-shadow: -10px 0 30px rgba(0,0,0,0.5); }
+            .drawer-overlay { position:fixed; top:0; left:0; right:0; bottom:0; background:var(--scrim); z-index:998; backdrop-filter:blur(4px); }
+            .admin-drawer { position:fixed; top:0; right:0; width:520px; height:100vh; background:var(--bg); border-left:1px solid var(--separator); padding:2rem; z-index:999; overflow-y:auto; box-shadow: var(--shadow-lg); }
         </style>
         `;
     },
@@ -499,27 +499,27 @@ export const AdminDashboard = {
         return `
         <div class="drawer-overlay" id="drawer-close-overlay"></div>
         <div class="admin-drawer">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; border-bottom:1px solid #334155; padding-bottom:1rem;">
-                <h2 style="color:#38bdf8; margin:0;">${student.name}</h2>
-                <button id="close-drawer" style="background:none; border:none; color:#94a3b8; cursor:pointer; font-size:1.5rem;">&times;</button>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; border-bottom:1px solid var(--separator); padding-bottom:1rem;">
+                <h2 style="color:var(--accent); margin:0;">${student.name}</h2>
+                <button id="close-drawer" style="background:none; border:none; color:var(--label-2); cursor:pointer; font-size:1.5rem;">&times;</button>
             </div>
             
-            <div class="admin-card" style="background:#111827;">
-                <p style="margin-bottom:0.5rem; font-size:0.9rem;"><span style="color:#94a3b8;">Email:</span> ${student.email}</p>
-                <p style="margin:0; font-size:0.9rem;"><span style="color:#94a3b8;">Öğrenci No:</span> ${student.studentNo || '-'}</p>
+            <div class="admin-card" style="background:var(--fill);">
+                <p style="margin-bottom:0.5rem; font-size:0.9rem;"><span style="color:var(--label-2);">Email:</span> ${student.email}</p>
+                <p style="margin:0; font-size:0.9rem;"><span style="color:var(--label-2);">Öğrenci No:</span> ${student.studentNo || '-'}</p>
             </div>
 
-            <h4 style="color:#f8fafc; margin: 1.5rem 0 1rem;">📅 Gelecek Randevular</h4>
-            ${future.length === 0 ? '<p style="color:#64748b; font-size:0.85rem;">Planlanmış randevu yok.</p>' :
+            <h4 style="color:var(--label); margin: 1.5rem 0 1rem;">📅 Gelecek Randevular</h4>
+            ${future.length === 0 ? '<p style="color:var(--label-3); font-size:0.85rem;">Planlanmış randevu yok.</p>' :
                 future.map(a => `
-                <div class="stat-item" style="margin-bottom:10px; border-left-color: ${a.status === 'pending' ? '#fbbf24' : '#10b981'}; padding:12px;">
+                <div class="stat-item" style="margin-bottom:10px; border-left-color: ${a.status === 'pending' ? 'var(--orange)' : 'var(--green)'}; padding:12px;">
                     <div style="display:flex; justify-content:space-between;">
                         <div>
                             <div style="font-weight:600; font-size:0.9rem;">${a.teacherName}</div>
-                            <div style="font-size:0.8rem; color:#94a3b8;">${a.date} · ${a.time}</div>
+                            <div style="font-size:0.8rem; color:var(--label-2);">${a.date} · ${a.time}</div>
                         </div>
                         <div style="text-align:right;">
-                            <div class="badge-pending" style="color:${a.status === 'pending' ? '#fbbf24' : '#10b981'}; border-color:${a.status === 'pending' ? '#fbbf2444' : '#10b98144'}; margin-bottom:5px;">
+                            <div class="badge-pending" style="color:${a.status === 'pending' ? 'var(--orange)' : 'var(--green)'}; border-color:${a.status === 'pending' ? 'color-mix(in srgb, var(--orange) 27%, transparent)' : 'color-mix(in srgb, var(--green) 27%, transparent)'}; margin-bottom:5px;">
                                 ${a.status.toUpperCase()}
                             </div>
                             ${a.status === 'pending' ? `
@@ -533,20 +533,20 @@ export const AdminDashboard = {
               `).join('')
             }
 
-            <h4 style="color:#f8fafc; margin: 1.5rem 0 1rem;">⏳ Geçmiş Randevular</h4>
+            <h4 style="color:var(--label); margin: 1.5rem 0 1rem;">⏳ Geçmiş Randevular</h4>
             <div style="opacity:0.7;">
                 ${past.slice(0, 5).map(a => `
-                    <div class="stat-item" style="margin-bottom:8px; background:#1e293b; border-left-color: #64748b; padding:10px;">
+                    <div class="stat-item" style="margin-bottom:8px; background:var(--surface); border-left-color: var(--label-3); padding:10px;">
                         <div style="font-weight:600; font-size:0.85rem;">${a.teacherName}</div>
-                        <div style="font-size:0.75rem; color:#94a3b8;">${a.date} · ${a.time} - TAMAMLANDI</div>
+                        <div style="font-size:0.75rem; color:var(--label-2);">${a.date} · ${a.time} - TAMAMLANDI</div>
                     </div>
                 `).join('')}
-                ${past.length === 0 ? '<p style="color:#64748b; font-size:0.85rem;">Geçmiş kaydı yok.</p>' : ''}
+                ${past.length === 0 ? '<p style="color:var(--label-3); font-size:0.85rem;">Geçmiş kaydı yok.</p>' : ''}
             </div>
         </div>
         <style>
-            .drawer-overlay { position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.7); z-index:998; backdrop-filter:blur(4px); }
-            .admin-drawer { position:fixed; top:0; right:0; width:450px; height:100vh; background:#0f172a; border-left:1px solid #334155; padding:2rem; z-index:999; overflow-y:auto; box-shadow: -10px 0 30px rgba(0,0,0,0.5); }
+            .drawer-overlay { position:fixed; top:0; left:0; right:0; bottom:0; background:var(--scrim); z-index:998; backdrop-filter:blur(4px); }
+            .admin-drawer { position:fixed; top:0; right:0; width:450px; height:100vh; background:var(--bg); border-left:1px solid var(--separator); padding:2rem; z-index:999; overflow-y:auto; box-shadow: var(--shadow-lg); }
         </style>
         `;
     },
@@ -705,27 +705,21 @@ export const AdminDashboard = {
             <div id="${modalId}" class="quick-modal-container">
                 <style>
                     .quick-modal-container { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; opacity: 0; transition: opacity 0.3s; }
-                    .quick-modal-overlay { position: absolute; inset: 0; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(8px); }
-                    .quick-modal-box { 
-                        position: relative; z-index: 1; width: 400px;
-                        background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(20px);
-                        border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 20px;
-                        padding: 2rem; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
-                        transform: scale(0.9); transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-                    }
+                    .quick-modal-overlay { position: absolute; inset: 0; background: var(--scrim); backdrop-filter: blur(8px); }
+                    .quick-modal-box { position: relative; z-index: 1; width: min(400px, 92vw); background: var(--glass-strong); backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%); border: 1px solid var(--glass-stroke); border-radius: 24px; padding: 2rem; box-shadow: var(--shadow-lg); transform: scale(0.94); transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
                     .quick-modal-container.visible { opacity: 1; }
-                    .quick-modal-container.visible .quick-modal-box { transform: scale(1); }
+                    .quick-modal-container.visible .quick-modal-box { position: relative; z-index: 1; width: min(400px, 92vw); background: var(--glass-strong); backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%); border: 1px solid var(--glass-stroke); border-radius: 24px; padding: 2rem; box-shadow: var(--shadow-lg); transform: scale(0.94); transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
                     
-                    .modal-title { font-size: 1.25rem; font-weight: 800; color: #38bdf8; margin-bottom: 0.5rem; text-align: center; }
-                    .modal-info { background: rgba(56, 189, 248, 0.1); color: #38bdf8; padding: 10px; border-radius: 12px; margin-bottom: 1.5rem; text-align: center; font-size: 0.85rem; font-weight: 600; border: 1px solid rgba(56, 189, 248, 0.2); }
-                    .modal-label { display: block; color: #94a3b8; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
+                    .modal-title { font-size: 1.2rem; font-weight: 700; color: var(--label); margin-bottom: 0.5rem; text-align: center; }
+                    .modal-info { background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--accent); padding: 10px; border-radius: 12px; margin-bottom: 1.5rem; text-align: center; font-size: 0.85rem; font-weight: 600; border: 1px solid color-mix(in srgb, var(--accent) 20%, transparent); }
+                    .modal-label { display: block; color: var(--label-2); font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; }
                     
                     .modal-actions { display: flex; gap: 12px; margin-top: 2rem; }
-                    .modal-btn { flex: 1; padding: 12px; border-radius: 10px; font-weight: 700; border: none; cursor: pointer; transition: all 0.2s; font-size: 0.9rem; }
-                    .btn-save { background: #38bdf8; color: #0f172a; }
-                    .btn-save:hover { background: #7dd3fc; transform: translateY(-2px); }
-                    .btn-cancel { background: #334155; color: #94a3b8; }
-                    .btn-cancel:hover { background: #475569; color: #f8fafc; }
+                    .modal-btn { flex: 1; padding: 12px; border-radius: 999px; font-weight: 600; border: none; cursor: pointer; transition: all 0.2s; font-size: 0.9rem; }
+                    .btn-save { background: var(--accent); color: #fff; }
+                    .btn-save:hover { filter: brightness(1.08); }
+                    .btn-cancel { background: var(--fill); color: var(--label); }
+                    .btn-cancel:hover { background: var(--separator); }
                 </style>
                 <div class="quick-modal-overlay" id="${modalId}-close"></div>
                 <div class="quick-modal-box">
@@ -735,7 +729,7 @@ export const AdminDashboard = {
                     <div class="form-admin">
                         <div>
                             <label class="modal-label">Eğitmen Seçimi</label>
-                            <select id="quick-teacher" class="input-admin" style="background: rgba(15, 23, 42, 0.5); border: 1px solid rgba(255, 255, 255, 0.1);">
+                            <select id="quick-teacher" class="input-admin" style="background: var(--scrim); border: 1px solid var(--glass-stroke);">
                                 <option value="">Bir öğretmen seçin...</option>
                                 ${teacherOptions}
                             </select>

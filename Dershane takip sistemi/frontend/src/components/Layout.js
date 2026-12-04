@@ -22,7 +22,7 @@ export const Layout = {
         const schedules = ClassScheduleService.getByTeacher(teacherEmail);
         
         if (schedules.length === 0) {
-            slotsEl.innerHTML = `<div style="text-align:center; padding:1rem 0; color:#334155; font-size:0.78rem;">📭 Ders yok</div>`;
+            slotsEl.innerHTML = `<div style="text-align:center; padding:1rem 0; color:var(--separator); font-size:0.78rem;">📭 Ders yok</div>`;
             return;
         }
 
@@ -34,17 +34,17 @@ export const Layout = {
             if (dayClasses.length > 0) {
                 html += `
                     <div style="margin-bottom:10px;">
-                        <div style="font-size:0.68rem; font-weight:800; color:#475569; text-transform:uppercase; padding:0 4px; margin-bottom:4px;">
+                        <div style="font-size:0.68rem; font-weight:800; color:var(--label-3); text-transform:uppercase; padding:0 4px; margin-bottom:4px;">
                             ${day}
                         </div>
                         ${dayClasses.map(c => `
                             <div style="
-                                background:#111827; border-radius:6px; padding:8px 10px;
-                                border-left:3px solid #38bdf8; margin-bottom:5px;
+                                background:var(--fill); border-radius:6px; padding:8px 10px;
+                                border-left:3px solid var(--accent); margin-bottom:5px;
                             ">
-                                <div style="font-weight:700; color:#f8fafc; font-size:0.8rem;">⏰ ${c.time}</div>
-                                <div style="font-size:0.75rem; color:#cbd5e1; margin-top:2px;">🏫 ${c.className}</div>
-                                <div style="font-size:0.65rem; color:#64748b; margin-top:2px;">📚 ${c.subject}</div>
+                                <div style="font-weight:700; color:var(--label); font-size:0.8rem;">⏰ ${c.time}</div>
+                                <div style="font-size:0.75rem; color:var(--label-2); margin-top:2px;">🏫 ${c.className}</div>
+                                <div style="font-size:0.65rem; color:var(--label-3); margin-top:2px;">📚 ${c.subject}</div>
                             </div>
                         `).join('')}
                     </div>
@@ -71,7 +71,7 @@ export const Layout = {
                     <span class="brand-text">Akıllı Dershane</span>
                 </div>
 
-                <div class="sidebar-avatar">
+                <div class="sidebar-avatar" data-route="/profile" title="Profilime git">
                     <div class="avatar">${Layout.avatar(user.name)}</div>
                     <div class="avatar-info">
                         <span class="avatar-name">${user.name}</span>
@@ -84,17 +84,19 @@ export const Layout = {
                 </nav>
 
                 <button id="sidebar-logout" class="sidebar-logout">
-                    <span>🚪</span> Çıkış Yap
+                    <span class="nav-icon">⎋</span> Çıkış Yap
                 </button>
             </aside>
+            <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
 
             <!-- Sağ İçerik -->
             <div class="layout-main">
                 <!-- Üst Bar -->
                 <header class="topbar">
-                    <button class="sidebar-toggle" id="sidebar-toggle">☰</button>
+                    <button class="sidebar-toggle" id="sidebar-toggle" aria-label="Menüyü aç">☰</button>
                     <div class="topbar-title" id="topbar-title">${Layout.pageTitle(activePage)}</div>
-                    <div class="topbar-user">
+                    <span class="topbar-date">${new Date().toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' })}</span>
+                    <div class="topbar-user" data-route="/profile" title="Profilime git">
                         <div class="avatar avatar-sm">${Layout.avatar(user.name)}</div>
                         <span class="topbar-username">${user.name}</span>
                     </div>
@@ -139,32 +141,45 @@ export const Layout = {
 
     pageTitle(activePage) {
         const titles = {
-            'dashboard': 'Panel',
+            'dashboard': 'Ana Sayfa',
             'profile': 'Profilim',
-            'admin': 'Sistem Yönetimi'
+            'admin': 'Sistem Yönetimi',
+            'weekly': 'Haftalık Takvim',
+            'schedule': 'Ders Programım'
         };
         return titles[activePage] || 'Akıllı Dershane';
     },
 
     attachEvents() {
-        // Sidebar nav linkleri
-        document.querySelectorAll('.nav-item[data-route]').forEach(link => {
-            link.addEventListener('click', (e) => {
-                e.preventDefault();
-                navigate(link.getAttribute('data-route'));
+        // Layout kalıcıdır; SPA geçişlerinde dinleyiciler tekrar eklenmesin
+        const layoutEl = document.querySelector('.layout');
+        if (layoutEl && !layoutEl.dataset.bound) {
+            layoutEl.dataset.bound = '1';
+            const sidebar = document.querySelector('.sidebar');
+            const closeSidebar = () => sidebar?.classList.remove('sidebar-open');
+
+            // Sidebar nav linkleri, avatar ve üst bar kullanıcı kısayolu
+            document.querySelectorAll('.nav-item[data-route], .sidebar-avatar[data-route], .topbar-user[data-route]').forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    closeSidebar();
+                    navigate(link.getAttribute('data-route'));
+                });
             });
-        });
 
-        // Çıkış
-        document.getElementById('sidebar-logout')?.addEventListener('click', () => {
-            AuthService.logout();
-            navigate('/');
-        });
+            // Çıkış
+            document.getElementById('sidebar-logout')?.addEventListener('click', () => {
+                AuthService.logout();
+                navigate('/');
+            });
 
-        // Mobil sidebar toggle
-        document.getElementById('sidebar-toggle')?.addEventListener('click', () => {
-            document.querySelector('.sidebar')?.classList.toggle('sidebar-open');
-        });
+            // Mobil sidebar aç/kapat
+            document.getElementById('sidebar-toggle')?.addEventListener('click', () => {
+                sidebar?.classList.toggle('sidebar-open');
+            });
+            document.getElementById('sidebar-backdrop')?.addEventListener('click', closeSidebar);
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSidebar(); });
+        }
 
         // Öğretmen: sidebar ders programını yükle
         const user = AuthService.getCurrentUser() || {};

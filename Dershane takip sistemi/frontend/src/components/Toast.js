@@ -12,7 +12,8 @@ export const Toast = {
             document.body.appendChild(container);
         }
 
-        const icons = { success: '✅', error: '❌', info: 'ℹ️' };
+        // Apple tarzı sade simgeler — renkleri CSS'ten (.toast-success .toast-icon vb.)
+        const icons = { success: '✓', error: '✕', info: 'ⓘ' };
         const toast = document.createElement('div');
         toast.className = `toast toast-${type}`;
         toast.innerHTML = `<span class="toast-icon">${icons[type] || '💬'}</span><span>${message}</span>`;

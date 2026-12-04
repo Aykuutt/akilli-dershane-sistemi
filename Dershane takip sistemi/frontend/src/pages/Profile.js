@@ -36,7 +36,7 @@ export const Profile = {
                             <div style="display:flex;gap:8px;flex:1;">
                                 <input type="text" id="branch-input" placeholder="Matematik, Fizik..."
                                        value="${user.branch || ''}"
-                                       style="flex:1;padding:6px 10px;border:1px solid #ccc;border-radius:6px;">
+                                       style="flex:1;padding:6px 10px;border:1px solid var(--separator);border-radius:6px;">
                                 <button id="save-branch-btn" class="btn-add" style="padding:6px 12px;">Kaydet</button>
                             </div>
                         </div>` : ''}
@@ -46,12 +46,12 @@ export const Profile = {
 
             <!-- Şifre Değiştir -->
             <div class="panel-card" style="margin-top:1.5rem;">
-                <h3 style="margin-bottom:1rem;color:#333;">🔐 Şifre Değiştir</h3>
+                <h3 style="margin-bottom:1rem;color:var(--label);">🔐 Şifre Değiştir</h3>
                 <form id="change-pass-form" style="display:flex;flex-direction:column;gap:12px;">
                     <input type="password" id="new-password" placeholder="Yeni şifre"
-                           style="padding:10px;border:1px solid #ccc;border-radius:8px;font-size:1rem;" required minlength="4">
+                           style="padding:10px;border:1px solid var(--separator);border-radius:8px;font-size:1rem;" required minlength="4">
                     <input type="password" id="confirm-password" placeholder="Şifreyi tekrarla"
-                           style="padding:10px;border:1px solid #ccc;border-radius:8px;font-size:1rem;" required minlength="4">
+                           style="padding:10px;border:1px solid var(--separator);border-radius:8px;font-size:1rem;" required minlength="4">
                     <button type="submit" class="btn-primary" style="margin-top:0;">Şifreyi Güncelle</button>
                 </form>
             </div>

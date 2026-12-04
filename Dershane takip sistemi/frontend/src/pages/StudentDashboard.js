@@ -42,7 +42,7 @@ export const StudentDashboard = {
     render: () => `
         <div class="dashboard-container">
             <h1 style="color:var(--primary);text-align:center;margin-bottom:0.5rem;">Öğrenci Paneli</h1>
-            <p style="text-align:center;color:#6b7280;margin-bottom:1.5rem;">Randevularını yönet ve performansını takip et.</p>
+            <p style="text-align:center;color:var(--label-2);margin-bottom:1.5rem;">Randevularını yönet ve performansını takip et.</p>
             <div class="tab-bar">
                 <button class="tab-btn ${activeTab === 'teachers' ? 'tab-active' : ''}" data-tab="teachers">📚 Eğitmenler</button>
                 <button class="tab-btn ${activeTab === 'my-appointments' ? 'tab-active' : ''}" data-tab="my-appointments">📅 Randevularım</button>
@@ -95,9 +95,9 @@ export const StudentDashboard = {
         });
 
         if (filtered.length === 0) return `
-            <div class="empty-state" style="padding:2rem;border:2px dashed #e5e7eb;border-radius:8px;">
+            <div class="empty-state" style="padding:2rem;border:2px dashed var(--separator);border-radius:8px;">
                 ${nameQ || branchQ ? 'Aramanızla eşleşen müsait saat bulunamadı.' : 'Şu an alınabilecek boş randevu saati bulunmuyor.'}<br>
-                <small style="color:#9ca3af;">Öğretmenler saat ekledikçe burada görünecek.</small>
+                <small style="color:var(--label-2);">Öğretmenler saat ekledikçe burada görünecek.</small>
             </div>`;
 
         filtered.sort((a, b) => new Date(`${a.date}T${a.time}`) - new Date(`${b.date}T${b.time}`));
@@ -124,23 +124,23 @@ export const StudentDashboard = {
         const requests = AppointmentService.getStudentRequests(studentId)
             .sort((a, b) => new Date(`${a.date}T${a.time}`) - new Date(`${b.date}T${b.time}`));
 
-        if (requests.length === 0) return `<p style="text-align:center;color:#9ca3af;padding:2rem 0;">Henüz bir randevu talebiniz yok.</p>`;
+        if (requests.length === 0) return `<p style="text-align:center;color:var(--label-2);padding:2rem 0;">Henüz bir randevu talebiniz yok.</p>`;
 
         const now = new Date();
         const activeRequests = requests.filter(b => new Date(`${b.date}T${b.time}`) >= now);
         const pastRequests = requests.filter(b => new Date(`${b.date}T${b.time}`) < now).reverse();
 
         const statusMap = {
-            'pending': { label: '⏳ Onay Bekliyor', color: '#f59e0b' },
-            'approved': { label: '✅ Onaylandı', color: '#065F46' },
-            'rejected': { label: '❌ Reddedildi', color: '#DC2626' }
+            'pending': { label: '⏳ Onay Bekliyor', color: 'var(--orange)' },
+            'approved': { label: '✅ Onaylandı', color: 'var(--green)' },
+            'rejected': { label: '❌ Reddedildi', color: 'var(--red)' }
         };
 
         let html = '';
         if (activeRequests.length > 0) {
-            html += `<h3 style="margin-bottom:1rem;color:#333;">📅 Aktif Randevu ve Taleplerim</h3>` +
+            html += `<h3 style="margin-bottom:1rem;color:var(--label);">📅 Aktif Randevu ve Taleplerim</h3>` +
                 activeRequests.map(a => {
-                    const st = statusMap[a.status] || { label: a.status, color: '#666' };
+                    const st = statusMap[a.status] || { label: a.status, color: 'var(--label-2)' };
                     return `
                     <div class="slot-booked slot-row">
                         <div>
@@ -157,19 +157,19 @@ export const StudentDashboard = {
                     </div>`;
                 }).join('');
         } else {
-            html += `<div style="padding:1rem;background:#f3f4f6;border-radius:8px;margin-bottom:1rem;"><p style="text-align:center;color:#6b7280;margin:0;">Aktif talebiniz bulunmuyor.</p></div>`;
+            html += `<div style="padding:1rem;background:var(--fill);border-radius:8px;margin-bottom:1rem;"><p style="text-align:center;color:var(--label-2);margin:0;">Aktif talebiniz bulunmuyor.</p></div>`;
         }
 
         if (pastRequests.length > 0) {
-            html += `<h3 style="margin-top:2rem;margin-bottom:1rem;color:#6b7280;">⏳ Geçmiş Randevularım</h3>` +
+            html += `<h3 style="margin-top:2rem;margin-bottom:1rem;color:var(--label-2);">⏳ Geçmiş Randevularım</h3>` +
                 pastRequests.map(a => `
-                <div class="slot-booked slot-row" style="opacity: 0.6; filter: grayscale(100%); pointer-events: none; background: #f9fafb;">
+                <div class="slot-booked slot-row" style="opacity: 0.6; filter: grayscale(100%); pointer-events: none; background: var(--fill);">
                     <div>
                         <span class="slot-teacher">${a.teacherName}</span><br>
                         <span class="slot-time">${a.date} · ${a.time}</span>
                     </div>
                     <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
-                        <span style="color:#6b7280;font-weight:bold;font-size:0.85rem;">${a.status === 'approved' ? 'Tamamlandı' : 'Geçmiş'}</span>
+                        <span style="color:var(--label-2);font-weight:bold;font-size:0.85rem;">${a.status === 'approved' ? 'Tamamlandı' : 'Geçmiş'}</span>
                     </div>
                 </div>`).join('');
         }
@@ -218,10 +218,10 @@ export const StudentDashboard = {
                 <div class="perf-chart">
                     ${lastExams.map(exam => {
             const TYT_DERS = [
-                { key: 'mat_tyt', color: '#4F46E5', max: 40 },
-                { key: 'turkce', color: '#10B981', max: 40 },
-                { key: 'fen_tyt', color: '#F59E0B', max: 20 },
-                { key: 'sosyal_tyt', color: '#EF4444', max: 20 }
+                { key: 'mat_tyt', color: 'var(--indigo)', max: 40 },
+                { key: 'turkce', color: 'var(--green)', max: 40 },
+                { key: 'fen_tyt', color: 'var(--orange)', max: 20 },
+                { key: 'sosyal_tyt', color: 'var(--red)', max: 20 }
             ];
             const idx = allResults.indexOf(exam);
             return `<div class="bar-group">
@@ -240,7 +240,7 @@ export const StudentDashboard = {
         }).join('')}
                 </div>
                 <div class="chart-legend">
-                    ${[['#4F46E5', 'Mat TYT'], ['#10B981', 'Türkçe'], ['#F59E0B', 'Fen (20)'], ['#EF4444', 'Sosyal (20)']].map(([c, l]) =>
+                    ${[['var(--indigo)', 'Mat TYT'], ['var(--green)', 'Türkçe'], ['var(--orange)', 'Fen (20)'], ['var(--red)', 'Sosyal (20)']].map(([c, l]) =>
             `<span class="legend-item"><span class="legend-dot" style="background:${c};"></span>${l}</span>`
         ).join('')}
                 </div>
@@ -253,10 +253,10 @@ export const StudentDashboard = {
                 <table class="data-table">
                     <thead><tr>
                         <th>#</th><th>Tarih</th><th>Alan</th>
-                        <th style="color:#4F46E5">Mat(T)</th>
-                        <th style="color:#10B981">Türkçe</th>
-                        <th style="color:#F59E0B">Fen(T)</th>
-                        <th style="color:#EF4444">Sos(T)</th>
+                        <th style="color:var(--indigo)">Mat(T)</th>
+                        <th style="color:var(--green)">Türkçe</th>
+                        <th style="color:var(--orange)">Fen(T)</th>
+                        <th style="color:var(--red)">Sos(T)</th>
                         <th>TYT</th><th>AYT</th><th></th>
                     </tr></thead>
                     <tbody>
@@ -268,7 +268,7 @@ export const StudentDashboard = {
                             <td>${r.tyt?.fen_tyt ?? '-'}</td><td>${r.tyt?.sosyal_tyt ?? '-'}</td>
                             <td><strong>${r.tytTotal}</strong></td><td><strong>${r.aytTotal}</strong></td>
                             <td><button class="btn-del-exam" data-id="${r.id}" title="Sil"
-                                style="background:none;border:none;cursor:pointer;color:#ef4444;font-size:1rem;">🗑️</button></td>
+                                style="background:none;border:none;cursor:pointer;color:var(--red);font-size:1rem;">🗑️</button></td>
                         </tr>`).join('')}
                     </tbody>
                 </table>
@@ -280,11 +280,11 @@ export const StudentDashboard = {
                 <div class="exam-group-label">⚙️ AYT Sayısal</div>
                 <div class="exam-fields">
                     <div class="exam-field">
-                        <label style="color:#4F46E5;">AYT Matematik</label>
+                        <label style="color:var(--indigo);">AYT Matematik</label>
                         <input type="number" id="exam-mat-ayt" class="input-field" min="0" max="40" step="0.25" placeholder="0–40">
                     </div>
                     <div class="exam-field">
-                        <label style="color:#10B981;">AYT Fen Bil.</label>
+                        <label style="color:var(--green);">AYT Fen Bil.</label>
                         <input type="number" id="exam-fen-ayt" class="input-field" min="0" max="40" step="0.25" placeholder="0–40">
                     </div>
                 </div>
@@ -295,19 +295,19 @@ export const StudentDashboard = {
                 <div class="exam-group-label">📖 AYT Eşit Ağırlık</div>
                 <div class="exam-fields">
                     <div class="exam-field">
-                        <label style="color:#4F46E5;">AYT Matematik</label>
+                        <label style="color:var(--indigo);">AYT Matematik</label>
                         <input type="number" id="exam-mat-ayt" class="input-field" min="0" max="40" step="0.25" placeholder="0–40">
                     </div>
                     <div class="exam-field">
-                        <label style="color:#7C3AED;">Edebiyat (24)</label>
+                        <label style="color:var(--purple);">Edebiyat (24)</label>
                         <input type="number" id="exam-edebiyat" class="input-field" min="0" max="24" step="0.25" placeholder="0–24">
                     </div>
                     <div class="exam-field">
-                        <label style="color:#F59E0B;">Tarih-1 (10)</label>
+                        <label style="color:var(--orange);">Tarih-1 (10)</label>
                         <input type="number" id="exam-tarih1" class="input-field" min="0" max="10" step="0.25" placeholder="0–10">
                     </div>
                     <div class="exam-field">
-                        <label style="color:#EF4444;">Coğrafya-1 (6)</label>
+                        <label style="color:var(--red);">Coğrafya-1 (6)</label>
                         <input type="number" id="exam-cografya1" class="input-field" min="0" max="6" step="0.25" placeholder="0–6">
                     </div>
                 </div>
@@ -333,19 +333,19 @@ export const StudentDashboard = {
                         <div class="exam-group-label">📘 TYT Netleri</div>
                         <div class="exam-fields">
                             <div class="exam-field">
-                                <label style="color:#4F46E5;">Mat (40)</label>
+                                <label style="color:var(--indigo);">Mat (40)</label>
                                 <input type="number" id="exam-mat-tyt" class="input-field" min="0" max="40" step="0.25" placeholder="0–40" required>
                             </div>
                             <div class="exam-field">
-                                <label style="color:#10B981;">Türkçe (40)</label>
+                                <label style="color:var(--green);">Türkçe (40)</label>
                                 <input type="number" id="exam-turkce" class="input-field" min="0" max="40" step="0.25" placeholder="0–40" required>
                             </div>
                             <div class="exam-field">
-                                <label style="color:#F59E0B;">Fen (20)</label>
+                                <label style="color:var(--orange);">Fen (20)</label>
                                 <input type="number" id="exam-fen-tyt" class="input-field" min="0" max="20" step="0.25" placeholder="0–20" required>
                             </div>
                             <div class="exam-field">
-                                <label style="color:#EF4444;">Sosyal (20)</label>
+                                <label style="color:var(--red);">Sosyal (20)</label>
                                 <input type="number" id="exam-sosyal-tyt" class="input-field" min="0" max="20" step="0.25" placeholder="0–20" required>
                             </div>
                         </div>
