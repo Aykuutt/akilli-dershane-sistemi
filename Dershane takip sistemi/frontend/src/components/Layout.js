@@ -152,7 +152,7 @@ export const Layout = {
     },
 
     dashRoute(role) {
-        return { student: '/student-dashboard', teacher: '/teacher-dashboard', admin: '/admin-home' }[role] || '/';
+        return { student: '/student-dashboard', ogrenci: '/student-dashboard', teacher: '/teacher-dashboard', ogretmen: '/teacher-dashboard', admin: '/admin-home' }[role] || '/';
     },
 
     pageTitle(activePage) {

@@ -165,6 +165,8 @@ export class AppointmentService {
         data[idx].studentId = null;
         data[idx].studentName = null;
         data[idx].requestTimestamp = null;
+        data[idx].teacherNote = null;
+        data[idx].attendance = null;
 
         this.saveAll(data);
         return { success: true, message: 'Slot sıfırlandı ve tekrar kullanıma açıldı.' };
@@ -217,10 +219,33 @@ export class AppointmentService {
             status: this.STATUS.AVAILABLE,
             studentId: null,
             studentName: null,
-            requestTimestamp: null
+            requestTimestamp: null,
+            teacherNote: null,
+            attendance: null
         };
         this.saveAll(data);
         return { success: true, message: 'İşlem iptal edildi, slot tekrar boşa çıktı.' };
+    }
+
+    // ÖĞRETMEN: Etüde not / ödev yaz (öğrenci Randevularım'da görür)
+    static setTeacherNote(slotId, note) {
+        const data = this.getAll();
+        const slot = data.find(a => a.id === slotId);
+        if (!slot) return { success: false, message: 'Etüt bulunamadı.' };
+        slot.teacherNote = String(note || '').trim().slice(0, 500) || null;
+        this.saveAll(data);
+        return { success: true, message: slot.teacherNote ? 'Etüt notu kaydedildi.' : 'Etüt notu silindi.' };
+    }
+
+    // ÖĞRETMEN: Yoklama — 'present' | 'absent' | null
+    static setAttendance(slotId, value) {
+        const data = this.getAll();
+        const slot = data.find(a => a.id === slotId);
+        if (!slot) return { success: false, message: 'Etüt bulunamadı.' };
+        if (slot.status !== this.STATUS.APPROVED) return { success: false, message: 'Yoklama yalnızca onaylı etütler için alınır.' };
+        slot.attendance = value === 'present' || value === 'absent' ? value : null;
+        this.saveAll(data);
+        return { success: true, message: value === 'present' ? 'Katıldı olarak işaretlendi.' : value === 'absent' ? 'Gelmedi olarak işaretlendi.' : 'Yoklama temizlendi.' };
     }
 
     // GENEL STATS (Admin Paneli İçin)

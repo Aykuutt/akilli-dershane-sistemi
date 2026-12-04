@@ -1,7 +1,7 @@
 /**
  * PrefsService — kişisel tercihler ve dershane geneli sistem ayarları.
  *
- * localStorage["prefs:<email>"]   → { theme, notes, bio, goal: { hedef, tytNet, aytNet } }
+ * localStorage["prefs:<email>"]   → { theme, notes, bio, plan: [...], goal: { hedef, tytNet, aytNet } }
  * localStorage["system_settings"] → { dershaneAdi, yksTarihi, etutSuresi, haftalikEtutLimiti, duyuru }
  */
 export class PrefsService {
@@ -20,6 +20,7 @@ export class PrefsService {
         theme: 'auto',
         notes: '',
         bio: '',
+        plan: [], // öğrenci çalışma planı: { id, date, ders, konu, soru, cozulen, done }
         goal: { hedef: '', tytNet: '', aytNet: '' }
     };
 

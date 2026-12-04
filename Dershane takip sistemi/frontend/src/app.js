@@ -155,7 +155,13 @@ export const App = {
             case '/admin-dashboard': AdminDashboard.attachEvents(); break;
             case '/admin-weekly': AdminDashboard.attachEvents(); break;
             case '/profile': Profile.attachEvents(); break;
-            default: break;
+            default: {
+                // '/' gibi adreslerde getPageData role göre panel çizer; olayları da aynı role göre bağla
+                const user = AuthService.getCurrentUser();
+                if (user?.rol === 'ogretmen' || user?.role === 'teacher' || user?.role === 'ogretmen') TeacherDashboard.attachEvents();
+                else if (user?.rol === 'admin' || user?.role === 'admin') AdminHome.attachEvents();
+                else StudentDashboard.attachEvents();
+            }
         }
     }
 };
