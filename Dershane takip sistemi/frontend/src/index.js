@@ -49,9 +49,15 @@ function migrateStorage() {
 
 function getInitialRoute() {
     try {
-        const user = JSON.parse(localStorage.getItem('currentUser'));
-        if (!user || !user.role) return '/';
-        return { student: '/student-dashboard', teacher: '/teacher-dashboard', admin: '/admin-dashboard' }[user.role] || '/';
+        // Giriş yapan kullanıcı 'user' anahtarında; backend 'rol' (ogrenci/ogretmen/admin) döner
+        const user = JSON.parse(localStorage.getItem('user'));
+        const role = user?.rol || user?.role;
+        if (!role) return '/';
+        return {
+            ogrenci: '/student-dashboard', student: '/student-dashboard',
+            ogretmen: '/teacher-dashboard', teacher: '/teacher-dashboard',
+            admin: '/admin-home'
+        }[role] || '/';
     } catch { return '/'; }
 }
 

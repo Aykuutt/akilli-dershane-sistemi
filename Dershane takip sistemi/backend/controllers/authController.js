@@ -145,7 +145,7 @@ exports.verify = async (req, res) => {
           <div class="checkmark">✅</div>
           <h1>Hesabınız Başarıyla Onaylandı!</h1>
           <p>Artık sisteme giriş yapabilirsiniz. Başlamak için aşağıdaki butona tıklayın.</p>
-          <a href="http://localhost:8000/index.html">Giriş Sayfasına Git</a>
+          <a href="${process.env.FRONTEND_URL || 'http://localhost:5500'}/">Giriş Sayfasına Git</a>
         </div>
       </body>
       </html>

@@ -105,7 +105,7 @@ export const Login = {
 
                     setTimeout(() => {
                         const rol = data.kullanici.rol;
-                        if (rol === 'admin') navigate('/admin-dashboard');
+                        if (rol === 'admin') navigate('/admin-home');
                         else if (rol === 'ogretmen') navigate('/teacher-dashboard');
                         else navigate('/student-dashboard');
                     }, 800);

@@ -31,7 +31,7 @@ export const Signup = {
                     </div>
 
                     <!-- AD SOYAD -->
-                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;">
                         <div class="auth-field">
                             <label class="auth-label" for="signup-ad">Ad</label>
                             <input type="text" id="signup-ad" class="auth-input" placeholder="Adınız" required>
@@ -44,7 +44,7 @@ export const Signup = {
 
                     <!-- ÖĞRENCİYE ÖZEL ALANLAR -->
                     <div id="ogrenci-fields">
-                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+                        <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;">
                             <div class="auth-field">
                                 <label class="auth-label">Sınıf</label>
                                 <select id="signup-sinif" class="auth-input">
@@ -159,6 +159,21 @@ export const Signup = {
                 if (data.success) {
                     msgDiv.className = 'auth-message auth-msg-success';
                     msgDiv.innerHTML = `✅ Kayıt başarılı! <strong>E-posta adresinize</strong> bir onay linki gönderdik. Lütfen mailinizi kontrol edin.`;
+                    // Geliştirme ortamında mailler gerçek kutuya gitmez (Ethereal test servisi):
+                    // backend'in verdiği önizleme linkini göster ki hesap onaylanabilsin
+                    const preview = typeof data.dev_mail_preview === 'string' && /^https:\/\//.test(data.dev_mail_preview) ? data.dev_mail_preview : '';
+                    if (preview) {
+                        const link = document.createElement('a');
+                        link.href = preview;
+                        link.target = '_blank';
+                        link.rel = 'noopener';
+                        link.textContent = 'Test mailini aç ve hesabını onayla ›';
+                        Object.assign(link.style, { color: '#fff', fontWeight: '700', textDecoration: 'underline' });
+                        const p = document.createElement('p');
+                        p.style.marginTop = '0.5rem';
+                        p.append('Geliştirme modu: ', link);
+                        msgDiv.append(p);
+                    }
                     form.reset();
                 } else {
                     msgDiv.className = 'auth-message auth-msg-error';
