@@ -1,7 +1,30 @@
 import { navigate } from '../app.js';
 import { DemoDataService } from '../services/DemoDataService.js';
 
+// Yerel geliştirmede giriş ekranında gösterilen demo hesaplar
+// (create_admin.js ve create_demo_users.js ile oluşturulur)
+const DEMO_LOGINS = [
+    { label: 'Yönetici', email: 'admin@dershane.com', sifre: 'admin123' },
+    { label: 'Öğretmen', email: 'ogretmen@dershane.com', sifre: 'ogretmen123' },
+    { label: 'Öğrenci', email: 'ogrenci@dershane.com', sifre: 'ogrenci123' }
+];
+const isLocal = () => ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+
 export const Login = {
+    // Sadece localhost'ta görünür; site yayına alınırsa şifreler ekranda çıkmaz
+    demoHint() {
+        if (!isLocal()) return '';
+        return `
+            <div class="auth-hint">
+                <div style="margin-bottom:6px;">Demo hesaplar — doldurmak için tıkla</div>
+                ${DEMO_LOGINS.map((d, i) => `
+                    <button type="button" class="demo-login" data-demo="${i}"
+                        style="display:block; width:100%; margin:4px 0; padding:6px 10px; border:none; border-radius:10px; cursor:pointer; background:rgba(255,255,255,0.08); color:rgba(255,255,255,0.85); font:inherit; text-align:left;">
+                        <strong>${d.label}:</strong> <code>${d.email}</code> / <code>${d.sifre}</code>
+                    </button>`).join('')}
+            </div>`;
+    },
+
     render: () => `
         <div class="auth-bg">
             <div class="stationery-layer" aria-hidden="true">
@@ -44,6 +67,7 @@ export const Login = {
                     Hesabın yok mu?
                     <a href="#" id="go-signup-link">Kayıt Ol</a>
                 </p>
+                ${Login.demoHint()}
             </div>
         </div>
     `,
@@ -64,6 +88,17 @@ export const Login = {
         const goSignup = document.getElementById('go-signup-link');
 
         if (!form) return;
+
+        // Demo hesap satırına tıklayınca e-posta ve şifreyi doldur
+        document.querySelectorAll('.demo-login').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const d = DEMO_LOGINS[Number(btn.dataset.demo)];
+                if (!d) return;
+                document.getElementById('login-email').value = d.email;
+                document.getElementById('login-sifre').value = d.sifre;
+                document.getElementById('login-submit-btn')?.focus();
+            });
+        });
 
         if (goSignup) {
             goSignup.addEventListener('click', (e) => {
