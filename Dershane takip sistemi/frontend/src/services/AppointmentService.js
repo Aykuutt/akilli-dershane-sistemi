@@ -119,6 +119,42 @@ export class AppointmentService {
         return { success: true, message: 'Randevu talebiniz alındı, yönetici onayı bekleniyor.' };
     }
 
+    // YÖNETİCİ: Boş slota öğrenci ata (onay beklemeden doğrudan onaylı olur).
+    // Haftalık etüt hakkı yöneticiyi bağlamaz; aşılırsa mesajda belirtilir.
+    static assignStudent(slotId, studentId, studentName) {
+        const data = this.getAll();
+        const idx = data.findIndex(a => a.id === slotId);
+        if (idx === -1) return { success: false, message: 'Slot bulunamadı.' };
+        if (!studentId) return { success: false, message: 'Lütfen bir öğrenci seçin.' };
+        if (data[idx].status !== this.STATUS.AVAILABLE) {
+            return { success: false, message: 'Bu slot artık boş değil, sayfayı yenileyip tekrar deneyin.' };
+        }
+        if (new Date(`${data[idx].date}T${data[idx].time}`) <= new Date()) {
+            return { success: false, message: 'Geçmiş tarihli slota öğrenci atanamaz.' };
+        }
+
+        const limit = PrefsService.getSystem().haftalikEtutLimiti;
+        const used = this.countStudentWeek(studentId, data[idx].date, data);
+
+        data[idx] = {
+            ...data[idx],
+            status: this.STATUS.APPROVED,
+            studentId,
+            studentName,
+            requestTimestamp: Date.now(),
+            assignedBy: 'admin'
+        };
+        this.saveAll(data);
+
+        const over = limit > 0 && used >= limit;
+        return {
+            success: true,
+            message: over
+                ? `${studentName} atandı. Not: bu hafta ${used + 1}. etüdü (hak: ${limit}).`
+                : `${studentName} etüde atandı ve onaylandı.`
+        };
+    }
+
     // Öğrencinin, verilen tarihin haftasındaki (Pzt–Paz) bekleyen + onaylı etüt sayısı
     static countStudentWeek(studentId, dateStr, data = this.getAll()) {
         const start = this.getStartOfWeek(new Date(`${dateStr}T12:00`));

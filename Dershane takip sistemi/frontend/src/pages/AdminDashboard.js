@@ -360,6 +360,28 @@ export const AdminDashboard = {
         }
         const dateText = new Date(`${slot.date}T12:00`).toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' });
 
+        // Boş ve geçmemiş slot: yönetici öğrenci atayabilir
+        const canAssign = slot.status === 'available' && !isPast;
+        const students = canAssign
+            ? UserService.getByRole('student')
+                .map(u => ({ id: u.email, name: u.name || `${u.ad || ''} ${u.soyad || ''}`.trim() || u.email }))
+                .sort((a, b) => a.name.localeCompare(b.name, 'tr'))
+            : [];
+        const limit = PrefsService.getSystem().haftalikEtutLimiti;
+        const assignBlock = !canAssign ? '' : students.length ? `
+            <div class="wk-assign">
+                <label for="wk-assign-student">Öğrenci ata</label>
+                <select id="wk-assign-student" class="wk-select">
+                    <option value="">Öğrenci seçin…</option>
+                    ${students.map(s => {
+                        const used = AppointmentService.countStudentWeek(s.id, slot.date);
+                        const full = limit > 0 && used >= limit;
+                        return `<option value="${esc(s.id)}" data-name="${esc(s.name)}">${esc(s.name)} · bu hafta ${used}${limit > 0 ? `/${limit}` : ''}${full ? ' (hakkı dolu)' : ''}</option>`;
+                    }).join('')}
+                </select>
+            </div>` : `<div class="wk-sheet-row"><span>Öğrenci ata</span><b>Kayıtlı öğrenci yok</b></div>`;
+        if (canAssign && students.length) actions.unshift(['assign', '👤 Öğrenciyi ata', 'var(--green)']);
+
         const el = document.createElement('div');
         el.className = 'wk-sheet-wrap';
         el.innerHTML = `
@@ -376,6 +398,9 @@ export const AdminDashboard = {
                 .wk-sheet-actions { display: grid; gap: 8px; margin-top: 1rem; }
                 .wk-sheet-actions button { border: none; border-radius: 12px; padding: 11px; font: inherit; font-weight: 600; font-size: .9rem; cursor: pointer; color: #fff; }
                 .wk-sheet-actions .wk-sheet-close { background: var(--fill); color: var(--label); }
+                .wk-assign { display: grid; gap: 6px; margin-top: 12px; }
+                .wk-assign label { font-size: .8rem; font-weight: 600; color: var(--label-2); }
+                .wk-assign select { width: 100%; }
             </style>
             <div class="wk-sheet-scrim"></div>
             <div class="wk-sheet" role="dialog" aria-modal="true" aria-label="Etüt ayrıntısı">
@@ -388,6 +413,8 @@ export const AdminDashboard = {
                 ${usage}
                 ${slot.attendance ? `<div class="wk-sheet-row"><span>Yoklama</span><b>${slot.attendance === 'present' ? '✅ Katıldı' : '⛔ Gelmedi'}</b></div>` : ''}
                 ${slot.teacherNote ? `<div class="wk-sheet-row"><span>Öğretmen notu</span><b>${esc(slot.teacherNote)}</b></div>` : ''}
+                ${slot.assignedBy === 'admin' ? `<div class="wk-sheet-row"><span>Kaynak</span><b>Yönetici atadı</b></div>` : ''}
+                ${assignBlock}
                 <div class="wk-sheet-actions">
                     ${actions.map(([key, label, color]) => `<button data-act="${key}" style="background:${color}">${label}</button>`).join('')}
                     <button class="wk-sheet-close" data-act="close">Kapat</button>
@@ -410,7 +437,12 @@ export const AdminDashboard = {
             reject: () => AppointmentService.processRequest(id, 'reject'),
             cancel: () => AppointmentService.cancelAppointment(id),
             reset: () => AppointmentService.resetSlot(id),
-            delete: () => AppointmentService.deleteSlot(id)
+            delete: () => AppointmentService.deleteSlot(id),
+            assign: () => {
+                const sel = el.querySelector('#wk-assign-student');
+                const opt = sel?.selectedOptions[0];
+                return AppointmentService.assignStudent(id, sel?.value, opt?.dataset.name || '');
+            }
         };
         el.querySelectorAll('[data-act]').forEach(btn => btn.addEventListener('click', () => {
             const act = btn.dataset.act;
@@ -590,13 +622,17 @@ export const AdminDashboard = {
                                     s.status === 'approved' ? 'ONAYLI' : 'REDDEDİLDİ';
                             const statusClass = s.status === 'available' ? 'pill-free' : 'pill-booked';
                             const resetBtn = s.status !== 'available' ? `<button class="btn-admin btn-reset" data-id="${s.id}" style="background:var(--label-3); margin-right:5px;">SIFIRLA</button>` : '';
+                            const canAssign = s.status === 'available' && new Date(`${s.date}T${s.time}`) > new Date();
+                            const assignBtn = canAssign ? `<button class="btn-admin btn-assign" data-id="${s.id}" style="background:var(--green); margin-right:5px;" title="Bu slota öğrenci ata">ATA</button>` : '';
+                            const who = s.studentName ? `<div style="font-size:.75rem; color:var(--label-3);">${esc(s.studentName)}</div>` : '';
 
                             return `
                                             <tr>
                                                 <td>${s.date} ${s.time}</td>
                                                 <td>${s.teacherName}</td>
-                                                <td><span class="status-pill ${statusClass}">${statusLabel}</span></td>
+                                                <td><span class="status-pill ${statusClass}">${statusLabel}</span>${who}</td>
                                                 <td>
+                                                    ${assignBtn}
                                                     ${resetBtn}
                                                     <button class="btn-delete" data-id="${s.id}">SİL</button>
                                                 </td>
@@ -1082,6 +1118,11 @@ export const AdminDashboard = {
                 });
             });
         };
+
+        // ATA: öğrenci seçme penceresini aç
+        document.querySelectorAll('.btn-assign').forEach(btn => {
+            btn.addEventListener('click', () => AdminDashboard.openSlotSheet(btn.getAttribute('data-id')));
+        });
 
         bindAction('.btn-delete', (id) => AppointmentService.deleteSlot(id), 'error');
         bindAction('.btn-reset', (id) => AppointmentService.resetSlot(id));

@@ -20,15 +20,18 @@ async function createTransporter() {
 
 async function sendVerificationEmail(toEmail, token) {
   const transporter = await createTransporter();
-  const verifyUrl = `http://localhost:5000/api/auth/verify/${token}`;
+  const apiUrl = process.env.API_URL || `http://localhost:${process.env.PORT || 5000}`;
+  const verifyUrl = `${apiUrl}/api/auth/verify/${token}`;
+  // Gönderen adında tırnak/köşeli parantez olmasın (başlık bozulmasın)
+  const dershaneAdi = String(process.env.DERSHANE_ADI || 'Dershane Sistemi').replace(/["<>]/g, '');
 
   const info = await transporter.sendMail({
-    from: '"Dershane Sistemi" <no-reply@dershane.com>',
+    from: `"${dershaneAdi}" <no-reply@dershane.com>`,
     to: toEmail,
-    subject: 'Hesabınızı Onaylayın',
+    subject: `${dershaneAdi} · Hesabınızı Onaylayın`,
     html: `
       <div style="font-family: Arial, sans-serif; padding: 20px;">
-        <h2>Hesabınızı Onaylayın</h2>
+        <h2>${dershaneAdi} · Hesabınızı Onaylayın</h2>
         <p>Merhaba, aşağıdaki butona tıklayarak hesabınızı aktif edin:</p>
         <a href="${verifyUrl}" 
            style="background-color: #4CAF50; color: white; padding: 14px 25px; 

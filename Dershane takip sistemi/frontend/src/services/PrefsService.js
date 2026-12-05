@@ -4,11 +4,13 @@
  * localStorage["prefs:<email>"]   → { theme, notes, bio, plan: [...], goal: { hedef, tytNet, aytNet } }
  * localStorage["system_settings"] → { dershaneAdi, yksTarihi, etutSuresi, haftalikEtutLimiti, duyuru }
  */
+import { DERSHANE } from '../config.js';
+
 export class PrefsService {
     static SYSTEM_KEY = 'system_settings';
 
     static SYSTEM_DEFAULTS = {
-        dershaneAdi: 'Akıllı Dershane',
+        dershaneAdi: DERSHANE.ad,
         // ÖSYM tarihi açıklayınca yönetici Sistem › Ayarlar'dan günceller
         yksTarihi: '2027-06-19',
         etutSuresi: 40,
@@ -58,13 +60,22 @@ export class PrefsService {
     }
 
     // ── Sistem ayarları ──────────────────────────────────────────
+    // Eski sürümlerin her kayıtta yazdığı varsayılan ad; config.js'teki adın önüne geçmesin
+    static #LEGACY_DEFAULT_NAME = 'Akıllı Dershane';
+
     static getSystem() {
-        return { ...this.SYSTEM_DEFAULTS, ...this.#read(this.SYSTEM_KEY, {}) };
+        const saved = { ...this.#read(this.SYSTEM_KEY, {}) };
+        if (!saved.dershaneAdi || saved.dershaneAdi === PrefsService.#LEGACY_DEFAULT_NAME) delete saved.dershaneAdi;
+        return { ...this.SYSTEM_DEFAULTS, ...saved };
     }
 
     static setSystem(patch) {
         const next = { ...this.getSystem(), ...patch };
-        localStorage.setItem(this.SYSTEM_KEY, JSON.stringify(next));
+        const toSave = { ...next };
+        // Ad, config.js'tekiyle aynıysa kaydetme: config değişince yeni ad görünsün.
+        // Yönetici farklı bir ad yazarsa o kaydedilir ve config'in önüne geçer.
+        if (toSave.dershaneAdi === this.SYSTEM_DEFAULTS.dershaneAdi) delete toSave.dershaneAdi;
+        localStorage.setItem(this.SYSTEM_KEY, JSON.stringify(toSave));
         return next;
     }
 

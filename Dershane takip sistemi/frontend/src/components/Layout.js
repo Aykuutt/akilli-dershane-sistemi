@@ -3,6 +3,7 @@ import { AuthService } from '../services/AuthService.js';
 import { AppointmentService } from '../services/AppointmentService.js';
 import { ClassScheduleService } from '../services/ClassScheduleService.js';
 import { PrefsService } from '../services/PrefsService.js';
+import { DERSHANE } from '../config.js';
 
 /**
  * Layout — Sol sidebar + üst bar.
@@ -52,7 +53,7 @@ export const Layout = {
             <!-- Sol Sidebar -->
             <aside class="sidebar">
                 <div class="sidebar-brand">
-                    <span class="brand-icon">🎓</span>
+                    <span class="brand-icon">${Layout.escape(DERSHANE.logo)}</span>
                     <span class="brand-text">${Layout.escape(PrefsService.getSystem().dershaneAdi)}</span>
                 </div>
 
@@ -152,7 +153,7 @@ export const Layout = {
             'weekly': 'Haftalık Takvim',
             'schedule': 'Ders Programım'
         };
-        return titles[activePage] || 'Akıllı Dershane';
+        return titles[activePage] || PrefsService.getSystem().dershaneAdi;
     },
 
     attachEvents() {

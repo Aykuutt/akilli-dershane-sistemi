@@ -1,5 +1,9 @@
 import { navigate } from '../app.js';
 import { DemoDataService } from '../services/DemoDataService.js';
+import { PrefsService } from '../services/PrefsService.js';
+import { DERSHANE } from '../config.js';
+
+const esc = (s = '') => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // Yerel geliştirmede giriş ekranında gösterilen demo hesaplar
 // (create_admin.js ve create_demo_users.js ile oluşturulur)
@@ -40,9 +44,9 @@ export const Login = {
             <div class="auth-overlay"></div>
 
             <div class="auth-card">
-                <div class="auth-logo"><span class="auth-logo-icon">🎓</span></div>
-                <h1 class="auth-title">Akıllı Dershane Sistemi</h1>
-                <p class="auth-subtitle">Hesabına giriş yap</p>
+                <div class="auth-logo"><span class="auth-logo-icon">${esc(DERSHANE.logo)}</span></div>
+                <h1 class="auth-title">${esc(PrefsService.getSystem().dershaneAdi)}</h1>
+                <p class="auth-subtitle">${esc(DERSHANE.altBaslik)} · Hesabına giriş yap</p>
 
                 <form id="login-form" class="auth-form">
                     <div class="auth-field">
