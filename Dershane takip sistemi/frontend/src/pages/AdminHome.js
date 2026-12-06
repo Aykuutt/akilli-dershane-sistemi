@@ -1,6 +1,17 @@
 import { UserService } from '../services/UserService.js';
 import { ClassScheduleService } from '../services/ClassScheduleService.js';
+import { AppointmentService } from '../services/AppointmentService.js';
+import { AnalysisService } from '../services/AnalysisService.js';
+import { ReportService } from '../services/ReportService.js';
+import { PrefsService } from '../services/PrefsService.js';
+import { LineChart } from '../components/LineChart.js';
 import { Toast } from '../components/Toast.js';
+import { navigate } from '../app.js';
+
+const esc = (s = '') => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const avg = (arr) => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
+const fmt = (n, d = 1) => n == null ? '—' : Number(n).toFixed(d).replace('.', ',');
 
 let selectedTeacherId = null;
 
@@ -15,6 +26,114 @@ export const AdminHome = {
         return AdminHome.renderTeacherList();
     },
 
+    // Ana Panel: özet kartları, akademik gelişim grafiği, öğrenci durumu, yaklaşan etütler
+    renderOverview: () => {
+        const students = UserService.getByRole('student').map(u => ({
+            email: u.email, name: u.name || `${u.ad || ''} ${u.soyad || ''}`.trim() || u.email
+        }));
+        const teacherCount = UserService.getByRole('teacher').length;
+        const allExams = AnalysisService.getAll();
+        const now = new Date();
+
+        // Öğrenci başına son ve bir önceki deneme
+        const perStudent = students.map(s => {
+            const ex = AnalysisService.getStudentResults(s.email);
+            const last = ex[ex.length - 1], prev = ex[ex.length - 2];
+            const { tytInsights, aytInsights } = AnalysisService.analyze(s.email);
+            const ins = [...tytInsights, ...aytInsights];
+            return {
+                ...s, last, prev,
+                change: last && prev ? last.tytTotal - prev.tytTotal : null,
+                critical: ins.filter(i => i.level === 'critical').length,
+                warning: ins.filter(i => i.level === 'warning').length
+            };
+        });
+        const withExam = perStudent.filter(s => s.last);
+        const avgTyt = avg(withExam.map(s => s.last.tytTotal));
+        const avgPrev = avg(withExam.filter(s => s.prev).map(s => s.prev.tytTotal));
+
+        // Bu haftanın etütleri
+        const monday = AppointmentService.getStartOfWeek(now);
+        const sunday = new Date(monday); sunday.setDate(monday.getDate() + 7);
+        const all = AppointmentService.getAll();
+        const week = all.filter(a => { const d = new Date(`${a.date}T${a.time || '00:00'}`); return d >= monday && d < sunday; });
+        const booked = week.filter(a => a.status === 'approved' || a.status === 'pending').length;
+        const fill = week.length ? Math.round((booked / week.length) * 100) : 0;
+
+        // Devam oranı (yoklaması alınmış onaylı etütler)
+        const marked = all.filter(a => a.status === 'approved' && (a.attendance === 'present' || a.attendance === 'absent'));
+        const present = marked.filter(a => a.attendance === 'present').length;
+        const attendance = marked.length ? Math.round((present / marked.length) * 100) : null;
+        const pending = all.filter(a => a.status === 'pending').length;
+
+        // Grafik: deneme tarihine göre ortalama TYT neti (son 8 deneme günü)
+        const byDate = new Map();
+        allExams.forEach(e => { if (!byDate.has(e.date)) byDate.set(e.date, []); byDate.get(e.date).push(e.tytTotal); });
+        const points = [...byDate.entries()].sort((a, b) => a[0].localeCompare(b[0])).slice(-8)
+            .map(([date, vals]) => ({
+                label: new Date(`${date}T12:00`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }),
+                value: +avg(vals).toFixed(1)
+            }));
+
+        // Öğrenci durumu: önce kritik/dikkat gerekenler
+        const rows = [...perStudent].sort((a, b) => (b.critical - a.critical) || (b.warning - a.warning) || a.name.localeCompare(b.name, 'tr'));
+        const tag = s => s.critical ? `<span class="ov-tag red">${s.critical} kritik</span>`
+            : s.warning ? `<span class="ov-tag orange">Dikkat</span>`
+            : s.last ? `<span class="ov-tag green">İyi</span>` : '';
+        const trend = s => s.change == null ? '' : `<span style="color:${s.change >= 0 ? 'var(--green)' : 'var(--red)'}">${s.change >= 0 ? '▲' : '▼'} ${fmt(Math.abs(s.change))}</span>`;
+
+        const upcoming = all.filter(a => a.status === 'approved' && new Date(`${a.date}T${a.time}`) > now)
+            .sort((a, b) => `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`)).slice(0, 6);
+        const dayText = d => {
+            const diff = Math.round((new Date(`${d}T12:00`) - new Date(`${ymd(now)}T12:00`)) / 86400000);
+            return diff === 0 ? 'Bugün' : diff === 1 ? 'Yarın' : new Date(`${d}T12:00`).toLocaleDateString('tr-TR', { weekday: 'short', day: 'numeric', month: 'short' });
+        };
+
+        const delta = avgTyt != null && avgPrev != null ? avgTyt - avgPrev : null;
+        return `
+            <div class="ov-head">
+                <div>
+                    <h1>Ana Panel</h1>
+                    <p>${esc(PrefsService.getSystem().dershaneAdi)} · ${now.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+                </div>
+            </div>
+
+            <div class="ov-kpis">
+                <div class="ov-kpi"><label>Öğrenci</label><strong>${students.length}</strong><small>${teacherCount} öğretmen</small></div>
+                <div class="ov-kpi"><label>Ortalama TYT neti</label><strong>${fmt(avgTyt)}</strong>
+                    <small>${delta == null ? 'son denemelere göre' : `<span style="color:${delta >= 0 ? 'var(--green)' : 'var(--red)'}">${delta >= 0 ? '▲' : '▼'} ${fmt(Math.abs(delta))}</span> önceki denemeye göre`}</small></div>
+                <div class="ov-kpi" data-go="/admin-weekly"><label>Bu hafta etüt</label><strong>${booked}</strong><small>%${fill} doluluk · ${week.length} slot</small></div>
+                <div class="ov-kpi"><label>Devam oranı</label><strong>${attendance == null ? '—' : `%${attendance}`}</strong><small>${marked.length} yoklamaya göre</small></div>
+                <div class="ov-kpi" data-go="/admin-dashboard"><label>Onay bekleyen talep</label><strong style="${pending ? 'color:var(--orange)' : ''}">${pending}</strong><small>${pending ? 'Sistem › Talepler' : 'bekleyen yok'}</small></div>
+            </div>
+
+            <div class="ov-card ov-chart">
+                <h3>Akademik gelişim <small>deneme günlerine göre ortalama TYT neti</small></h3>
+                ${points.length > 1 ? LineChart.render(points, { max: 120, height: 230, unit: ' net' }) : '<div class="ov-empty">Grafik için en az iki farklı tarihte deneme sonucu gerekiyor.</div>'}
+            </div>
+
+            <div class="ov-grid">
+                <div class="ov-card">
+                    <h3>Öğrenci durumu <small>rapor için öğrenciye tıkla</small></h3>
+                    <div style="max-height:330px; overflow-y:auto;">
+                    ${rows.length ? rows.map(s => `
+                        <div class="ov-row" data-report="${esc(s.email)}" title="${esc(s.name)} · PDF rapor">
+                            <div><b>${esc(s.name)}</b> ${tag(s)}</div>
+                            <span>${s.last ? `TYT ${fmt(s.last.tytTotal)} ${trend(s)}` : 'deneme yok'} · 📄</span>
+                        </div>`).join('') : '<div class="ov-empty">Henüz kayıtlı öğrenci yok.</div>'}
+                    </div>
+                </div>
+                <div class="ov-card">
+                    <h3>Yaklaşan etütler <small><a href="#" data-go-link="/admin-weekly">Takvimi aç ›</a></small></h3>
+                    ${upcoming.length ? upcoming.map(a => `
+                        <div class="ov-row">
+                            <div><b>${esc(a.studentName || '—')}</b><div style="font-size:.78rem; color:var(--label-3);">${esc(a.teacherBranch || '')} · ${esc(a.teacherName || '')}</div></div>
+                            <span>${dayText(a.date)} · ${esc(a.time)}</span>
+                        </div>`).join('') : '<div class="ov-empty">Önümüzdeki günlerde onaylı etüt yok.</div>'}
+                </div>
+            </div>`;
+    },
+
     renderTeacherList: () => {
         const allTeachers = UserService.getAll().filter(u =>
             u.rol === 'ogretmen' || u.role === 'teacher' || u.rol === 'teacher' || u.role === 'ogretmen'
@@ -22,6 +141,7 @@ export const AdminHome = {
 
         return `
         <div class="admin-page">
+            ${AdminHome.renderOverview()}
             <style>
                 .teacher-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
                 .teacher-card {
@@ -57,9 +177,9 @@ export const AdminHome = {
                 .teacher-card:hover .teacher-card-arrow { color: var(--accent); transform: translateX(3px); }
             </style>
 
-            <div style="margin-bottom:2.5rem;">
-                <h1 style="font-size:2rem; color:var(--accent); margin:0 0 0.5rem;">👨‍🏫 Öğretmenler</h1>
-                <p style="color:var(--label-3); margin:0; font-size:1.05rem;">${allTeachers.length} kayıtlı öğretmen · Ders programı matrisini açmak için öğretmene tıklayın</p>
+            <div style="margin-bottom:1rem;">
+                <h2 class="ov-section-title">👨‍🏫 Öğretmenler ve ders programı</h2>
+                <p style="color:var(--label-3); margin:0; font-size:0.9rem;">${allTeachers.length} kayıtlı öğretmen · Ders programı matrisini açmak için öğretmene tıklayın</p>
             </div>
 
             <div class="teacher-list">
@@ -226,6 +346,20 @@ export const AdminHome = {
     },
 
     attachEvents: () => {
+        // Ana Panel: öğrenci satırı → PDF rapor
+        document.querySelectorAll('.ov-row[data-report]').forEach(row => {
+            row.addEventListener('click', () => {
+                if (!ReportService.open(row.dataset.report)) Toast.show('Rapor penceresi açılamadı. Tarayıcıda açılır pencerelere izin verin.', 'error');
+            });
+        });
+        // Ana Panel: kart ve bağlantı kısayolları
+        document.querySelectorAll('.ov-kpi[data-go], [data-go-link]').forEach(el => {
+            el.addEventListener('click', (e) => {
+                e.preventDefault();
+                navigate(el.dataset.go || el.dataset.goLink);
+            });
+        });
+
         // Öğretmen Seçme
         document.querySelectorAll('.teacher-card').forEach(card => {
             card.addEventListener('click', () => {

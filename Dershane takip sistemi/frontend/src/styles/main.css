@@ -1551,3 +1551,88 @@ th.col-today { color: var(--accent) !important; }
   .announce { margin: 10px 10px 0; }
   .split-2 { grid-template-columns: 1fr !important; }
 }
+
+/* ==========================================================================
+   KURUMSAL TEMA (config.js → tema: 'kurumsal')
+   Açık gri zemin, lacivert sol menü, düz beyaz üst çubuk ve kartlar
+   ========================================================================== */
+:root[data-skin="kurumsal"]:not([data-theme="dark"]) {
+  --bg: #F4F6FA;
+  --surface: #FFFFFF;
+  --separator: #E3E7EE;
+  --separator-soft: #EEF1F5;
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.04);
+}
+:root[data-skin="kurumsal"] { --nav-bg: #14213D; --nav-text: #FFFFFF; --nav-muted: rgba(255, 255, 255, 0.6); --nav-hover: rgba(255, 255, 255, 0.08); }
+
+[data-skin="kurumsal"] .sidebar {
+  background: var(--nav-bg);
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+  border: none; border-radius: 0; box-shadow: none;
+  margin: 0; top: 0; height: 100vh;
+  padding: 1.25rem 0.85rem;
+}
+[data-skin="kurumsal"] .brand-icon { background: transparent; box-shadow: none; font-size: 1.25rem; }
+[data-skin="kurumsal"] .brand-text,
+[data-skin="kurumsal"] .avatar-name,
+[data-skin="kurumsal"] .nav-item { color: var(--nav-text); }
+[data-skin="kurumsal"] .avatar-role,
+[data-skin="kurumsal"] .sidebar-today,
+[data-skin="kurumsal"] .sidebar-today div { color: var(--nav-muted) !important; }
+[data-skin="kurumsal"] .sidebar-today #sidebar-schedule-slots > div { background: var(--nav-hover) !important; }
+[data-skin="kurumsal"] .sidebar-avatar { background: var(--nav-hover); }
+[data-skin="kurumsal"] .sidebar-avatar:hover,
+[data-skin="kurumsal"] .nav-item:hover { background: rgba(255, 255, 255, 0.14); }
+[data-skin="kurumsal"] .nav-active { box-shadow: none; }
+[data-skin="kurumsal"] .sidebar-logout { color: #FCA5A5; }
+[data-skin="kurumsal"] .sidebar-logout:hover { background: rgba(252, 165, 165, 0.12); }
+
+[data-skin="kurumsal"] .topbar {
+  margin: 0; top: 0; border-radius: 0;
+  background: var(--surface);
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+  border: none; border-bottom: 1px solid var(--separator);
+  box-shadow: none;
+  padding: 0.75rem 1.5rem;
+}
+[data-skin="kurumsal"] .announce { margin: 12px 1.5rem 0; backdrop-filter: none; -webkit-backdrop-filter: none; background: color-mix(in srgb, var(--orange) 8%, var(--surface)); }
+[data-skin="kurumsal"] .page-content { max-width: 1240px; }
+
+/* ==========================================================================
+   Yönetici ana paneli (AdminHome → Ana Panel)
+   ========================================================================== */
+.ov-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 1rem; flex-wrap: wrap; margin-bottom: 1.25rem; }
+.ov-head h1 { font-size: 1.6rem; margin: 0; letter-spacing: -0.02em; }
+.ov-head p { color: var(--label-2); margin: 4px 0 0; font-size: 0.9rem; }
+.ov-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 1rem; }
+.ov-kpi { background: var(--surface); border: 1px solid var(--separator); border-radius: 14px; padding: 1rem 1.1rem; }
+.ov-kpi[data-go] { cursor: pointer; transition: border-color .2s, transform .2s; }
+.ov-kpi[data-go]:hover { border-color: var(--accent); transform: translateY(-1px); }
+.ov-kpi label { display: block; font-size: 0.78rem; color: var(--label-2); margin-bottom: 6px; cursor: inherit; }
+.ov-kpi strong { font-size: 1.55rem; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--label); }
+.ov-kpi small { display: block; font-size: 0.75rem; color: var(--label-3); margin-top: 2px; }
+.ov-card { background: var(--surface); border: 1px solid var(--separator); border-radius: 14px; padding: 1.1rem 1.25rem; margin-bottom: 1rem; }
+.ov-card h3 { font-size: 1rem; margin: 0 0 0.75rem; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ov-card h3 small { font-weight: 500; color: var(--label-3); font-size: 0.78rem; }
+.ov-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; }
+.ov-grid .ov-card { margin-bottom: 0; }
+.ov-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--separator-soft); font-size: 0.88rem; }
+.ov-row:last-child { border-bottom: none; }
+.ov-row b { font-weight: 600; color: var(--label); }
+.ov-row span { color: var(--label-3); font-size: 0.8rem; white-space: nowrap; }
+.ov-row[data-report] { cursor: pointer; }
+.ov-row[data-report]:hover b { color: var(--accent); }
+.ov-empty { color: var(--label-3); font-size: 0.88rem; padding: 0.75rem 0; }
+.ov-tag { display: inline-block; font-size: 0.7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+.ov-tag.red { color: var(--red); background: color-mix(in srgb, var(--red) 12%, transparent); }
+.ov-tag.orange { color: var(--orange); background: color-mix(in srgb, var(--orange) 12%, transparent); }
+.ov-tag.green { color: var(--green); background: color-mix(in srgb, var(--green) 12%, transparent); }
+.ov-chart svg { width: 100%; height: auto; display: block; }
+.ov-chart .grid line { stroke: var(--separator); stroke-dasharray: 3 4; }
+.ov-chart .axis text { fill: var(--label-3); font-size: 11px; }
+.ov-chart .line { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+.ov-chart .area { fill: color-mix(in srgb, var(--accent) 10%, transparent); }
+.ov-chart .dot { fill: var(--surface); stroke: var(--accent); stroke-width: 2; }
+.ov-section-title { font-size: 1.1rem; margin: 1.75rem 0 0.75rem; }
+.ov-btn { border: 1px solid var(--separator); background: var(--surface); color: var(--label); border-radius: 10px; padding: 7px 12px; font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; }
+.ov-btn:hover { border-color: var(--accent); color: var(--accent); }

@@ -3,6 +3,7 @@ import { AuthService } from '../services/AuthService.js';
 import { Toast } from '../components/Toast.js';
 import { AnalysisService } from '../services/AnalysisService.js';
 import { PrefsService } from '../services/PrefsService.js';
+import { ReportService } from '../services/ReportService.js';
 import { navigate } from '../app.js';
 
 let activeTab = 'teachers';
@@ -582,6 +583,15 @@ export const StudentDashboard = {
                 </form>
             </div>
 
+            <!-- Gelişim raporu (PDF) -->
+            <div class="perf-section" style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap;">
+                <div>
+                    <h3 class="perf-title" style="margin:0;">📄 Gelişim Raporum</h3>
+                    <p style="margin:4px 0 0; color:var(--label-2); font-size:.88rem;">Denemeler, etütler, öğretmen notları ve öneriler tek sayfada. Velinle paylaşabilirsin.</p>
+                </div>
+                <button type="button" id="btn-student-report" class="btn-add">PDF rapor al</button>
+            </div>
+
             <!-- TYT Analizi -->
             <div class="perf-section">
                 <h3 class="perf-title">📘 TYT Analizi</h3>
@@ -725,6 +735,10 @@ export const StudentDashboard = {
     attachPerformanceEvents: () => {
         const user = AuthService.getCurrentUser() || { studentNo: '1001', name: 'Öğrenci' };
         const studentId = user.studentNo || user.email;
+
+        document.getElementById('btn-student-report')?.addEventListener('click', () => {
+            if (!ReportService.open(studentId, user)) Toast.show('Rapor penceresi açılamadı. Tarayıcıda açılır pencerelere izin verin.', 'error');
+        });
 
         // Alan seçim butonları
         document.querySelectorAll('.alan-btn').forEach(btn => {

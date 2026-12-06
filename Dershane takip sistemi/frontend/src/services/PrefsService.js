@@ -49,6 +49,8 @@ export class PrefsService {
     static applyTheme(theme) {
         const root = document.documentElement;
         if (theme === 'light' || theme === 'dark') root.dataset.theme = theme;
+        // Kurumsal temanın varsayılanı açık mod; koyu modu kullanıcı Profil'den seçebilir
+        else if (root.dataset.skin === 'kurumsal') root.dataset.theme = 'light';
         else delete root.dataset.theme;
     }
 
