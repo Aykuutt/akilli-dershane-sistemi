@@ -2,6 +2,7 @@ import { navigate } from '../app.js';
 import { DemoDataService } from '../services/DemoDataService.js';
 import { PrefsService } from '../services/PrefsService.js';
 import { DERSHANE } from '../config.js';
+import { api, IS_LOCAL, DEMO_MODU } from '../services/Api.js';
 
 const esc = (s = '') => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -12,14 +13,13 @@ const DEMO_LOGINS = [
     { label: 'Öğretmen', email: 'ogretmen@dershane.com', sifre: 'ogretmen123' },
     { label: 'Öğrenci', email: 'ogrenci@dershane.com', sifre: 'ogrenci123' }
 ];
-const isLocal = () => ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
-
 export const Login = {
-    // Sadece localhost'ta görünür; site yayına alınırsa şifreler ekranda çıkmaz
+    // Yerelde ve tanıtım modunda (GitHub Pages) görünür; gerçek sunucuyla yayında gizlenir
     demoHint() {
-        if (!isLocal()) return '';
+        if (!IS_LOCAL && !DEMO_MODU) return '';
         return `
             <div class="auth-hint">
+                ${DEMO_MODU ? '<div style="margin-bottom:8px; opacity:.85;">Tanıtım sürümü: veriler yalnızca bu tarayıcıda saklanır.</div>' : ''}
                 <div style="margin-bottom:6px;">Demo hesaplar — doldurmak için tıkla</div>
                 ${DEMO_LOGINS.map((d, i) => `
                     <button type="button" class="demo-login" data-demo="${i}"
@@ -124,13 +124,7 @@ export const Login = {
             const sifre = document.getElementById('login-sifre').value;
 
             try {
-                const res = await fetch('http://localhost:5000/api/auth/login', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ email, sifre })
-                });
-
-                const data = await res.json();
+                const data = await api('/api/auth/login', { method: 'POST', body: { email, sifre } });
 
                 if (data.success) {
                     msgDiv.className = 'auth-message auth-msg-success';

@@ -3,6 +3,8 @@
  * Tüm kullanıcı (users) localStorage okuma/yazma işlemleri buradan yönetilir.
  * Sayfa dosyaları (pages/) doğrudan localStorage'a DOKUNMAZ.
  */
+import { api } from './Api.js';
+
 export class UserService {
     static DB_KEY = 'users';
 
@@ -14,10 +16,7 @@ export class UserService {
 
     static async fetchAndSync() {
         try {
-            const res = await fetch('http://localhost:5000/api/auth/users', {
-                headers: { Authorization: `Bearer ${localStorage.getItem('token') || ''}` }
-            });
-            const data = await res.json();
+            const data = await api('/api/auth/users', { auth: true });
             if (data.success) {
                 // Profilim'den elle düzenlenen branş korunur; yoksa backend'deki branş kullanılır
                 const previous = new Map(this.getAll().map(u => [u.email, u]));

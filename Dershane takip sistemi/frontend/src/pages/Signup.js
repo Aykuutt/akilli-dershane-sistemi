@@ -1,4 +1,5 @@
 import { navigate } from '../app.js';
+import { api } from '../services/Api.js';
 
 export const Signup = {
     render: () => `
@@ -148,13 +149,7 @@ export const Signup = {
             const brans = rol === 'ogretmen' ? (document.getElementById('signup-brans')?.value.trim() || '') : null;
 
             try {
-                const res = await fetch('http://localhost:5000/api/auth/register', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ ad, soyad, email, sifre, rol, sinif_seviyesi, bolum, brans })
-                });
-
-                const data = await res.json();
+                const data = await api('/api/auth/register', { method: 'POST', body: { ad, soyad, email, sifre, rol, sinif_seviyesi, bolum, brans } });
 
                 if (data.success) {
                     msgDiv.className = 'auth-message auth-msg-success';

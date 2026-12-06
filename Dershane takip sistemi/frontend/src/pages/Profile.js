@@ -5,6 +5,7 @@ import { UserService } from '../services/UserService.js';
 import { PrefsService } from '../services/PrefsService.js';
 import { Toast } from '../components/Toast.js';
 import { navigate } from '../app.js';
+import { api } from '../services/Api.js';
 
 const esc = (s = '') => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -358,12 +359,7 @@ export const Profile = {
             const btn = e.target.querySelector('button[type="submit"]');
             btn.disabled = true;
             try {
-                const res = await fetch('http://localhost:5000/api/auth/change-password', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${AuthService.getToken() || ''}` },
-                    body: JSON.stringify({ mevcutSifre, yeniSifre })
-                });
-                const data = await res.json();
+                const data = await api('/api/auth/change-password', { method: 'POST', body: { mevcutSifre, yeniSifre }, auth: true });
                 Toast.show(data.message || (data.success ? 'Şifre güncellendi.' : 'İşlem başarısız.'), data.success ? 'success' : 'error');
                 if (data.success) e.target.reset();
             } catch {

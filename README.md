@@ -59,6 +59,15 @@ Yerelde (`localhost`) giriş ekranında listelenir; tıklayınca alanlar dolar.
 
 Yönetici, *Sistem › Ayarlar* ekranından adı ayrıca değiştirebilir; oradaki ad `config.js`'in önüne geçer.
 
+## 🌐 Tanıtım sürümü (GitHub Pages)
+`main`'e her push'ta `.github/workflows/pages.yml` arayüzü GitHub Pages'e yayınlar (backend yayınlanmaz).
+Yayındaki site **tanıtım modunda** çalışır (`frontend/src/services/Api.js`):
+* Sunucu gerekmez; demo hesaplarıyla giriş tarayıcının içinde yapılır, giriş ekranında hesaplar listelenir.
+* Örnek veriler ilk girişte otomatik yüklenir; her ziyaretçinin verisi kendi tarayıcısında kalır.
+* Yeni kayıt ve şifre değiştirme kapalıdır.
+
+Yerelde (`localhost`) her şey eskisi gibi Node sunucusuna gider. Gerçek bir sunucu yayına alınınca `Api.js`'teki `API_URL` ve `DEMO_MODU` güncellenir.
+
 ## 📌 Bilinen sınırlamalar
 * Kullanıcılar ve giriş bilgileri veritabanında tutulur. **Etütler, denemeler, ders programı ve duyurular ise şimdilik tarayıcıda (`localStorage`) saklanır.** Bu yüzden farklı bilgisayarlardaki kullanıcılar birbirinin etüt verisini göremez. Çok kullanıcılı gerçek kullanım için bu verilerin backend'e taşınması gerekiyor.
 * E-posta onayı geliştirme modunda gerçek posta kutusuna gitmez (Ethereal test servisi); kayıt ekranı onay linkini gösterir.
